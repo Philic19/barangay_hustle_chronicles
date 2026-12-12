@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BARANGAY HUSTLE: Laguna Chronicles</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Leaflet JS & CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Distinctive Typography: Plus Jakarta Sans + Space Grotesk + Caveat (Hand-lettered Jeepney Signboard accent) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --cream: #fffdf7;
+      --ink: #18181b;
+      --sun-gold: #facc15;
+      --jeep-red: #e11d48;
+      --laguna-teal: #0f766e;
+      --royal-blue: #1d4ed8;
+    }
+
+    * {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-display {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .font-signboard {
+      font-family: 'Caveat', cursive;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #e9e4d4;
+    }
+
+    #map {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      transition: filter 0.8s ease;
+    }
+
+    /* Dynamic Time-of-Day & Weather Map Atmosphere */
+    #map.atmosphere-golden {
+      filter: sepia(0.18) saturate(1.18) brightness(1.02);
+    }
+    #map.atmosphere-rain {
+      filter: saturate(0.75) brightness(0.88) contrast(1.06);
+    }
+    #map.atmosphere-night {
+      filter: brightness(0.72) contrast(1.15) hue-rotate(8deg);
+    }
+
+    .leaflet-top {
+      display: none !important;
+    }
+
+    .leaflet-control-attribution {
+      font-size: 10px !important;
+      background: rgba(255, 253, 247, 0.85) !important;
+      border-top-left-radius: 8px;
+      color: #18181b !important;
+    }
+
+    .custom-div-icon {
+      background: transparent !important;
+      border: none !important;
+    }
+
+    /* Neo-Brutalist Komiks / Jeepney Signboard Cards */
+    .komiks-card {
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      box-shadow: 4px 4px 0px var(--ink);
+    }
+
+    .komiks-card-sm {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      box-shadow: 3px 3px 0px var(--ink);
+    }
+
+    .komiks-btn {
+      border: 2px solid var(--ink);
+      box-shadow: 2.5px 2.5px 0px var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+
+    .komiks-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0.5px 0.5px 0px var(--ink);
+    }
+
+    /* Jeepney Signboard Style POI Markers */
+    .signboard-poi {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #fffdf7;
+      color: #18181b;
+      border: 2px solid #18181b;
+      box-shadow: 2.5px 2.5px 0px #18181b;
+      border-radius: 10px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+      user-select: none;
+    }
+
+    .signboard-poi:hover,
+    .signboard-poi.selected {
+      background: #facc15;
+      color: #18181b;
+      transform: translate(-50%, -108%) scale(1.07) !important;
+      z-index: 40;
+    }
+
+    .signboard-poi.owned {
+      background: #ccfbf1;
+      border-color: #0f766e;
+    }
+
+    .signboard-poi.danger {
+      background: #ffe4e6;
+      border-color: #e11d48;
+    }
+
+    /* NPC Komiks Bubbles */
+    .npc-komiks {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+
+    .npc-komiks:hover {
+      transform: translate(-50%, -105%) scale(1.1) !important;
+      z-index: 45;
+    }
+
+    .npc-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 12px;
+      border: 2px solid #18181b;
+      box-shadow: 2px 2px 0px #18181b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .npc-tag {
+      margin-top: 2px;
+      background: #18181b;
+      color: #facc15;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 6px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    /* Player Avatar Marker */
+    .player-avatar-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .player-halo {
+      position: absolute;
+      top: -3px;
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+      background: rgba(250, 204, 21, 0.45);
+      border: 2px dashed #e11d48;
+      animation: spinSlow 9s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .player-box {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #facc15, #f59e0b);
+      border: 2.5px solid #18181b;
+      box-shadow: 3px 3px 0px #18181b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .player-banner {
+      margin-top: 3px;
+      background: #e11d48;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 6px;
+      border: 1.5px solid #18181b;
+      box-shadow: 2px 2px 0px #18181b;
+      letter-spacing: 0.04em;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(24, 24, 27, 0.25); border-radius: 9999px; }
+
+    .pop-in {
+      animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body class="select-none text-zinc-900">
+
+  <!-- ======================================================================= -->
+  <!-- TITLE & EMAIL LOGIN SCREEN (Distinct Laguna Town Illustrated Backdrop)  -->
+  <!-- ======================================================================= -->
+  <div id="auth-screen" class="fixed inset-0 z-50 flex flex-col justify-between p-5 sm:p-10 overflow-y-auto bg-gradient-to-b from-sky-900 via-teal-900 to-emerald-950">
+    <!-- Custom Illustrated Philippine Town & Mt. Banahaw Vector Backdrop -->
+    <svg class="fixed inset-0 w-full h-full object-cover pointer-events-none" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#0f3d4c"/>
+          <stop offset="55%" stop-color="#1e6b6b"/>
+          <stop offset="100%" stop-color="#e09f3e"/>
+        </linearGradient>
+        <radialGradient id="sunGlow" cx="72%" cy="32%" r="35%">
+          <stop offset="0%" stop-color="#fde047" stop-opacity="0.95"/>
+          <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <!-- Sky & Golden Sun -->
+      <rect width="1440" height="900" fill="url(#skyGrad)"/>
+      <circle cx="1040" cy="290" r="320" fill="url(#sunGlow)"/>
+      <circle cx="1040" cy="290" r="78" fill="#fef08a" opacity="0.92"/>
+      <!-- Mt. Banahaw & Laguna Hills -->
+      <path d="M0 540 Q 240 380 480 490 T 980 420 T 1440 480 L 1440 900 L 0 900 Z" fill="#1b4332" opacity="0.75"/>
+      <path d="M520 520 L 890 250 L 1260 520 Z" fill="#143628"/>
+      <path d="M890 250 L 1030 520 L 1260 520 Z" fill="#0d261c" opacity="0.55"/>
+      <!-- Town Plaza Ground & Asphalt Road -->
+      <rect x="0" y="520" width="1440" height="380" fill="#2d5a3c"/>
+      <path d="M0 670 Q 720 620 1440 710 L 1440 900 L 0 900 Z" fill="#334155"/>
+      <path d="M0 760 Q 720 710 1440 800" stroke="#facc15" stroke-width="6" stroke-dasharray="28 24" fill="none" opacity="0.8"/>
+      <!-- Barangay Hall Silhouette -->
+      <g transform="translate(860, 415)">
+        <rect x="20" y="45" width="170" height="85" rx="4" fill="#fffdf7" stroke="#18181b" stroke-width="3"/>
+        <polygon points="10,45 105,5 200,45" fill="#e11d48" stroke="#18181b" stroke-width="3"/>
+        <rect x="85" y="75" width="40" height="55" fill="#78350f"/>
+        <rect x="38" y="65" width="28" height="28" rx="3" fill="#0f766e"/>
+        <rect x="144" y="65" width="28" height="28" rx="3" fill="#0f766e"/>
+      </g>
+      <!-- Covered Basketball Court -->
+      <g transform="translate(1090, 445)">
+        <path d="M0 45 Q 85 -15 170 45" fill="none" stroke="#facc15" stroke-width="8"/>
+        <rect x="12" y="45" width="8" height="65" fill="#18181b"/>
+        <rect x="150" y="45" width="8" height="65" fill="#18181b"/>
+        <rect x="20" y="95" width="130" height="16" rx="4" fill="#0284c7"/>
+      </g>
+      <!-- Stylized Sarao Jeepney on the Road -->
+      <g transform="translate(740, 625)">
+        <rect x="10" y="18" width="145" height="64" rx="14" fill="#facc15" stroke="#18181b" stroke-width="3.5"/>
+        <rect x="18" y="28" width="82" height="26" rx="5" fill="#e0f2fe" stroke="#18181b" stroke-width="2.5"/>
+        <rect x="108" y="28" width="38" height="26" rx="5" fill="#e0f2fe" stroke="#18181b" stroke-width="2.5"/>
+        <rect x="10" y="58" width="145" height="14" fill="#e11d48"/>
+        <circle cx="42" cy="84" r="16" fill="#18181b"/><circle cx="42" cy="84" r="7" fill="#cbd5e1"/>
+        <circle cx="128" cy="84" r="16" fill="#18181b"/><circle cx="128" cy="84" r="7" fill="#cbd5e1"/>
+      </g>
+    </svg>
+
+    <!-- Left-Aligned Brand Emblem + White Login Card (Matches Screenshot Layout with Original Identity) -->
+    <div class="relative z-10 max-w-[400px] w-full my-auto flex flex-col items-center sm:items-start">
+      <!-- Original Komiks Logo Emblem -->
+      <div class="mb-5 text-center sm:text-left">
+        <div class="inline-flex items-center gap-2 bg-amber-300 border-2 border-zinc-900 shadow-[3px_3px_0_#18181b] rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-zinc-900 mb-2">
+          <span>🚐</span> Laguna Life & Street Tycoon
+        </div>
+        <h1 class="font-display font-bold text-4xl sm:text-5xl text-amber-300 tracking-tight drop-shadow-[3px_3px_0_#18181b]" style="-webkit-text-stroke: 2px #18181b;">
+          BARANGAY<br/>HUSTLE
+        </h1>
+        <div class="inline-block bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full border-2 border-zinc-900 shadow-[3px_3px_0_#18181b] -mt-1">
+          Laguna Chronicles
+        </div>
+      </div>
+
+      <!-- Auth Card -->
+      <div class="w-full komiks-card rounded-3xl p-6 text-center">
+        <p class="text-xs sm:text-sm font-semibold text-zinc-600 leading-relaxed">
+          Mabuhay! Build your Negosyo empire, ride the Laguna roads, and run for Barangay Captain—with your progress saved to your email.
+        </p>
+
+        <!-- STATE A: SIGNED OUT (Email + Character Name Form) -->
+        <form id="auth-form-logged-out" onsubmit="handleEmailLogin(event)" class="mt-4 flex flex-col gap-2.5 text-left">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-zinc-700 mb-1">Email Address</label>
+            <input id="login-email-input" type="email" required placeholder="juan.delacruz@gmail.com"
+              class="w-full bg-white border-2 border-zinc-900 rounded-xl px-3.5 py-2.5 text-sm font-bold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-zinc-700 mb-1">Character Name (For New Accounts)</label>
+            <input id="login-name-input" type="text" maxlength="24" placeholder="Juan Dela Cruz"
+              class="w-full bg-white border-2 border-zinc-900 rounded-xl px-3.5 py-2.5 text-sm font-bold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <button type="submit" id="login-submit-btn"
+            class="komiks-btn mt-2 w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-display font-bold text-base py-3 rounded-2xl cursor-pointer">
+            Sign In & Play
+          </button>
+          <button type="button" onclick="playAsGuest()"
+            class="mt-1 text-xs font-extrabold text-zinc-500 hover:text-zinc-900 underline cursor-pointer text-center">
+            Play as Guest (No Email)
+          </button>
+        </form>
+
+        <!-- STATE B: SIGNED IN (Matches "Logged in as ... / Play / Settings / Log out") -->
+        <div id="auth-form-logged-in" class="hidden mt-4">
+          <div class="text-xs sm:text-sm font-extrabold text-zinc-900">
+            Logged in as <span id="auth-current-email" class="text-teal-700 underline">player@gmail.com</span>
+          </div>
+          <div id="auth-character-preview" class="mt-1.5 text-[11.5px] font-bold text-zinc-600">
+            Level 1 • Juan Dela Cruz • ₱3,500 Cash
+          </div>
+
+          <button onclick="enterWorldFromAuth()"
+            class="komiks-btn mt-4 w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-display font-bold text-base py-3.5 rounded-2xl cursor-pointer">
+            Play
+          </button>
+
+          <div class="mt-4 flex items-center justify-between px-1 text-xs font-extrabold">
+            <button type="button" onclick="openAccountSettingsModal()" class="text-zinc-800 underline hover:text-teal-700 cursor-pointer">
+              Settings
+            </button>
+            <button type="button" onclick="handleLogout()" class="text-rose-600 underline hover:text-rose-800 cursor-pointer">
+              Log out
+            </button>
+          </div>
+        </div>
+
+        <p class="mt-5 pt-3 border-t border-zinc-200 text-[10px] text-zinc-500 leading-normal">
+          Streets from OpenStreetMap & CARTO. Progress automatically syncs to your account whenever you travel, earn, or invest.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Interactive Laguna Map -->
+  <div id="map"></div>
+
+  <!-- HUD OVERLAY -->
+  <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-2.5 sm:p-4">
+
+    <!-- TOP BAR: Compact Komiks Character Strip + Live Laguna Weather & Rush Hour Ticker -->
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-start justify-between gap-2.5 w-full">
+
+      <!-- TOP-LEFT: CHARACTER & WALLET CARD (Distinct Cream + Sun-Gold + Ink Border Theme) -->
+      <div class="w-full max-w-[410px] komiks-card rounded-2xl p-3 pointer-events-auto">
+        <div class="flex items-center justify-between gap-2">
+          <!-- Avatar & Rank -->
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button onclick="openEditNameModal()" title="Customize Character"
+              class="w-11 h-11 rounded-xl bg-amber-300 border-2 border-zinc-900 shadow-[2px_2px_0_#18181b] flex items-center justify-center text-xl shrink-0 hover:bg-amber-400 transition">
+              🧑🏽‍🌾
+            </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-rose-600 text-white border border-zinc-900">
+                  LVL <span id="hud-level">1</span>
+                </span>
+                <h1 id="hud-name" onclick="openEditNameModal()" class="font-display font-bold text-sm sm:text-[15px] text-zinc-900 truncate cursor-pointer hover:underline">
+                  Juan Dela Cruz
+                </h1>
+              </div>
+              <p id="hud-title" class="text-[11px] font-semibold text-zinc-600 truncate mt-0.5">
+                Baguhang Diskarte • 0 Negosyo Owned
+              </p>
+            </div>
+          </div>
+
+          <!-- Liquid Cash & Passive Income/hr -->
+          <div class="text-right shrink-0 bg-amber-100/80 border-2 border-zinc-900 rounded-xl px-2.5 py-1">
+            <div id="hud-cash" class="font-display font-bold text-sm sm:text-base text-zinc-900 tabular-nums">₱3,500</div>
+            <div id="hud-passive" class="text-[10px] font-extrabold text-teal-700 tabular-nums">+₱0 / hr</div>
+          </div>
+        </div>
+
+        <!-- Stamina / Lakas Bar + Clock -->
+        <div class="mt-2.5 flex items-center gap-2 text-[11px]">
+          <span class="font-extrabold text-zinc-800 uppercase tracking-wider text-[10px] shrink-0">⚡ Lakas</span>
+          <div class="flex-1 h-2.5 bg-zinc-200 rounded-full overflow-hidden border-2 border-zinc-900">
+            <div id="hud-energy-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-400 to-lime-400 transition-all duration-300" style="width: 100%;"></div>
+          </div>
+          <span id="hud-energy-val" class="font-extrabold text-zinc-900 tabular-nums w-7 text-right">100</span>
+          <span class="text-zinc-300">|</span>
+          <span id="hud-clock" class="font-display font-bold text-zinc-900 tabular-nums shrink-0">7:00 AM</span>
+        </div>
+
+        <!-- 4 Unique Filipino RPG Attributes (Diskarte, Bayanihan, Sipag, Impluwensya) -->
+        <div class="mt-2.5 pt-2 border-t-2 border-dashed border-zinc-300 grid grid-cols-4 gap-1.5 text-center">
+          <div class="bg-sky-50 border border-zinc-900/20 rounded-lg py-1 px-1" title="Diskarte: Unlocks smarter hustles & better profit margins">
+            <div id="stat-diskarte" class="font-display font-bold text-xs text-blue-700 tabular-nums">12</div>
+            <div class="text-[9.5px] font-extrabold text-zinc-600 uppercase">Diskarte</div>
+          </div>
+          <div class="bg-teal-50 border border-zinc-900/20 rounded-lg py-1 px-1" title="Bayanihan: Community goodwill & voter support">
+            <div id="stat-bayanihan" class="font-display font-bold text-xs text-teal-700 tabular-nums">15</div>
+            <div class="text-[9.5px] font-extrabold text-zinc-600 uppercase">Bayanihan</div>
+          </div>
+          <div class="bg-amber-50 border border-zinc-900/20 rounded-lg py-1 px-1" title="Sipag: Boosts physical work & farming payouts">
+            <div id="stat-sipag" class="font-display font-bold text-xs text-amber-700 tabular-nums">10</div>
+            <div class="text-[9.5px] font-extrabold text-zinc-600 uppercase">Sipag</div>
+          </div>
+          <div class="bg-rose-50 border border-zinc-900/20 rounded-lg py-1 px-1" title="Heat: Street notoriety (keep low to avoid Barangay fines)">
+            <div id="stat-heat" class="font-display font-bold text-xs text-rose-600 tabular-nums">0%</div>
+            <div class="text-[9.5px] font-extrabold text-zinc-600 uppercase">Heat</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP-CENTER / RIGHT: DYNAMIC WEATHER, RUSH HOUR & ELECTION STATUS PILL -->
+      <div class="flex flex-wrap items-center gap-2 pointer-events-auto">
+        <!-- Live Weather & Traffic Pill -->
+        <div id="weather-pill" class="komiks-card-sm rounded-xl px-3 py-1.5 flex items-center gap-2 text-xs font-bold">
+          <span id="weather-icon" class="text-base">☀️</span>
+          <div>
+            <div id="weather-label" class="leading-tight text-zinc-900">Maaraw • Normal Traffic</div>
+            <div id="date-label" class="text-[10px] text-zinc-500 font-semibold">Day 1 • Dry Season</div>
+          </div>
+        </div>
+
+        <!-- Mayor / Kapitan Campaign Progress Pill -->
+        <button onclick="openModal('politics')" class="komiks-btn bg-amber-300 hover:bg-amber-400 rounded-xl px-3 py-1.5 flex items-center gap-2 text-xs font-extrabold text-zinc-900">
+          <span>🏛️</span>
+          <div class="text-left">
+            <div id="election-pill-title" class="leading-tight">Halalan: 15 / 100 Boto</div>
+            <div class="text-[10px] text-zinc-700 font-semibold">Tap to view Barangay Race</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- CENTER FLOATING TRANSIT / HUSTLE PROGRESS BAR -->
+    <div id="travel-banner" class="hidden self-center pointer-events-auto komiks-card rounded-2xl px-4 py-2.5 flex items-center gap-3 max-w-sm w-full bg-amber-200">
+      <span id="travel-icon" class="text-2xl animate-bounce">🚐</span>
+      <div class="flex-1 min-w-0">
+        <div class="flex justify-between text-xs font-extrabold text-zinc-900">
+          <span id="travel-label" class="truncate">Byahe papuntang Plaza...</span>
+          <span id="travel-pct" class="tabular-nums ml-2">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-white rounded-full mt-1 overflow-hidden border-2 border-zinc-900">
+          <div id="travel-bar" class="h-full bg-rose-600 transition-all duration-100" style="width: 0%;"></div>
+        </div>
+      </div>
+      <button onclick="cancelTravel()" class="komiks-btn bg-white hover:bg-zinc-100 text-[11px] font-extrabold px-2.5 py-1 rounded-lg">
+        Para!
+      </button>
+    </div>
+
+    <!-- BOTTOM DOCK: Left Location Signboard Card + Right Action Deck -->
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-end justify-between gap-2.5 w-full">
+
+      <!-- BOTTOM-LEFT: JEEPNEY SIGNBOARD LOCATION CARD -->
+      <div id="explore-card" class="w-full max-w-[410px] komiks-card rounded-2xl overflow-hidden pointer-events-auto pop-in">
+        <!-- Colorful Jeepney Signboard Header Strip -->
+        <div class="bg-gradient-to-r from-rose-600 via-amber-500 to-teal-600 px-3.5 py-2 border-b-2 border-zinc-900 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="bg-zinc-900 text-amber-300 text-[9px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded">
+              RUTA
+            </span>
+            <h2 id="explore-title" class="font-display font-bold text-xs sm:text-sm text-white drop-shadow-[1px_1px_0_#18181b] truncate uppercase">
+              TOWN PLAZA, RIZAL
+            </h2>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <span id="explore-distance" class="bg-white text-zinc-900 border border-zinc-900 text-[10px] font-extrabold px-2 py-0.5 rounded-md">
+              Nandito ka
+            </span>
+            <button onclick="toggleExploreMinimize()" id="explore-min-btn"
+              class="w-6 h-6 rounded-md bg-zinc-900 text-white font-extrabold text-xs flex items-center justify-center hover:bg-zinc-700">
+              −
+            </button>
+          </div>
+        </div>
+
+        <!-- Card Body -->
+        <div id="explore-body" class="p-3.5">
+          <p id="explore-desc" class="text-xs text-zinc-700 font-medium leading-relaxed">
+            Sentro ng barangay. Dito nagtitipon ang mga botante, street food vendors, at mga naghahanap ng raket.
+          </p>
+
+          <!-- Negosyo Ownership Badge (if purchasable) -->
+          <div id="explore-negosyo-banner" class="hidden mt-2.5 p-2 rounded-xl bg-teal-50 border-2 border-teal-700 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div id="negosyo-name" class="text-xs font-extrabold text-teal-900 truncate">Sari-Sari Store Franchise</div>
+              <div id="negosyo-yield" class="text-[10.5px] font-bold text-teal-700">Earns +₱180/hr passive income</div>
+            </div>
+            <button id="negosyo-buy-btn" class="komiks-btn bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">
+              Buy ₱2,500
+            </button>
+          </div>
+
+          <!-- Action / Transit Buttons -->
+          <div id="explore-actions-container" class="mt-3 flex flex-col gap-2"></div>
+        </div>
+      </div>
+
+      <!-- BOTTOM-RIGHT: COMPACT TACTILE COMMAND DOCK + MAP ZOOM SWITCHER -->
+      <div class="flex flex-col items-end gap-2 pointer-events-auto self-end">
+
+        <!-- Map View Switcher (Street / Town / Laguna / Luzon) -->
+        <div class="komiks-card-sm rounded-xl p-1 flex items-center gap-1">
+          <button onclick="setZoomPreset('street')" id="zoom-btn-street"
+            class="zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-amber-300">
+            Kalye
+          </button>
+          <button onclick="setZoomPreset('town')" id="zoom-btn-town"
+            class="zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-700 hover:bg-amber-100">
+            Bayan
+          </button>
+          <button onclick="setZoomPreset('province')" id="zoom-btn-province"
+            class="zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-700 hover:bg-amber-100">
+            Laguna
+          </button>
+          <button onclick="setZoomPreset('philippines')" id="zoom-btn-philippines"
+            class="zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-700 hover:bg-amber-100">
+            Luzon
+          </button>
+        </div>
+
+        <!-- Primary Action Dock -->
+        <div class="komiks-card rounded-2xl p-1.5 flex items-center gap-1.5">
+          <button onclick="openModal('negosyo')" title="My Negosyo Empire"
+            class="komiks-btn bg-teal-100 hover:bg-teal-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            <span class="text-base">🏪</span>
+            <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Negosyo</span>
+          </button>
+
+          <button onclick="openModal('raket')" title="Raket & Hustles Board"
+            class="komiks-btn bg-amber-100 hover:bg-amber-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            <span class="text-base">💼</span>
+            <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Raket</span>
+          </button>
+
+          <button onclick="triggerRandomStreetEvent()" title="Hanap-Diskarte (Random Street Event!)"
+            class="komiks-btn bg-rose-500 hover:bg-rose-600 text-white px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[58px]">
+            <span class="text-base">🎲</span>
+            <span class="text-[9.5px] font-extrabold mt-0.5">Diskarte!</span>
+          </button>
+
+          <button onclick="openModal('bank')" title="Palawan / Rural Bank Vault"
+            class="komiks-btn bg-sky-100 hover:bg-sky-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            <span class="text-base">🏦</span>
+            <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Ipon</span>
+          </button>
+
+          <button onclick="sleepAtHome()" title="Uwi at Magpahinga (+100 Lakas, Collect Passive Income)"
+            class="komiks-btn bg-indigo-100 hover:bg-indigo-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            <span class="text-base">🛏️</span>
+            <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Pahinga</span>
+          </button>
+
+          <button onclick="returnToTitleScreen()" title="Save & Return to Account Menu"
+            class="komiks-btn bg-zinc-900 hover:bg-zinc-800 text-amber-300 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            <span class="text-base">👤</span>
+            <span class="text-[9.5px] font-extrabold mt-0.5">Account</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST FEEDBACK STACK -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- MODAL DIALOG -->
+  <div id="modal-backdrop" onclick="closeModalOnBackdrop(event)" class="hidden fixed inset-0 z-50 bg-zinc-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="komiks-card rounded-2xl max-w-md w-full overflow-hidden pop-in">
+      <div class="bg-zinc-900 text-amber-300 px-4 py-3 flex items-center justify-between border-b-2 border-zinc-900">
+        <h3 id="modal-title" class="font-display font-bold text-sm sm:text-base tracking-wide">Title</h3>
+        <button onclick="closeModal()" class="w-7 h-7 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs flex items-center justify-center border border-white/20">✕</button>
+      </div>
+      <div id="modal-content" class="p-4 max-h-[75vh] overflow-y-auto text-sm text-zinc-800"></div>
+    </div>
+  </div>
+
+  <!-- Firebase Cloud Save + Email Account Persistence -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let db = null;
+    let authUser = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'barangay-hustle-laguna';
+
+    async function initCloudBackend() {
+      try {
+        if (typeof __firebase_config === 'undefined') return;
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          authUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          authUser = cred.user;
+        }
+      } catch (err) {
+        console.warn('Cloud sync offline, using session fallback:', err);
+      }
+    }
+
+    function emailToDocId(email) {
+      return email.trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
+    }
+
+    window.cloudLoadProfileByEmail = async function(email) {
+      if (!db || !authUser || !email) return null;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'player_profiles', emailToDocId(email));
+        const snap = await getDoc(ref);
+        return snap.exists() ? snap.data() : null;
+      } catch (err) {
+        console.warn('Could not load email profile:', err);
+        return null;
+      }
+    };
+
+    window.cloudSaveProfileByEmail = async function(email, snapshot) {
+      if (!db || !authUser || !email) return false;
+      try {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'player_profiles', emailToDocId(email));
+        await setDoc(ref, {
+          ...snapshot,
+          email: email.trim().toLowerCase(),
+          updatedAt: Date.now()
+        }, { merge: true });
+        return true;
+      } catch (err) {
+        console.warn('Could not save email profile:', err);
+        return false;
+      }
+    };
+
+    initCloudBackend();
+  </script>
+
+  <script>
+    // =========================================================================
+    // 1. UNIQUE GAME STATE: "BARANGAY HUSTLE: LAGUNA CHRONICLES"
+    // =========================================================================
+    const CONFIG = {
+      startCoords: [121.3962, 14.1125], // Rizal Town Plaza, Laguna
+      homeCoords: [121.3948, 14.1112],  // Bahay Kubo / Home Base
+      jeepneyMinFare: 13,
+      trikeSpecialBase: 25
+    };
+
+    const WEATHERS = [
+      { id: 'sunny', icon: '☀️', label: 'Maaraw • Normal Traffic', fareMult: 1.0, energyMult: 1.0, atm: 'atmosphere-golden' },
+      { id: 'breezy', icon: '⛅', label: 'Presko • Magaan ang Byahe', fareMult: 1.0, energyMult: 0.85, atm: '' },
+      { id: 'rain', icon: '🌧️', label: 'Maulan • Rush Hour Surge', fareMult: 1.35, energyMult: 1.25, atm: 'atmosphere-rain' }
+    ];
+
+    const state = {
+      email: '',
+      isGuest: false,
+      name: 'Juan Dela Cruz',
+      level: 1,
+      xp: 0,
+      cash: 3500,
+      bank: 6000,
+      energy: 100,
+      maxEnergy: 100,
+      minutesOfDay: 420, // 7:00 AM
+      day: 1,
+      weatherIndex: 0,
+      votes: 15,
+      registeredCandidate: false,
+      playerCoords: [...CONFIG.startCoords],
+      selectedPoiId: 'town-plaza',
+      exploreMinimized: false,
+      isTraveling: false,
+      travelAbort: false,
+      ownedNegosyoIds: [],
+      stats: {
+        diskarte: 12,
+        bayanihan: 15,
+        sipag: 10,
+        heat: 0
+      },
+      logs: [
+        { time: '7:00 AM', text: 'Simula ng iyong kwento sa Rizal, Laguna! Mag-raket, magtayo ng Negosyo, at makuha ang tiwala ng bayan.' }
+      ]
+    };
+
+    // =========================================================================
+    // 2. LAGUNA LOCATIONS + PURCHASABLE NEGOSYO BUSINESSES
+    // =========================================================================
+    const POIS = [
+      {
+        id: 'town-plaza',
+        shortName: 'Rizal Plaza',
+        name: 'TOWN PLAZA, RIZAL',
+        icon: '🏛️',
+        coords: [121.3962, 14.1125],
+        desc: 'Sentro ng barangay. Dito nagtitipon ang mga botante, street food vendors, at naghahanap ng raket.',
+        negosyo: {
+          id: 'fishball-cart',
+          name: 'Kwek-Kwek & Palamig Cart',
+          cost: 2200,
+          hourlyIncome: 190
+        },
+        actions: [
+          {
+            icon: '🎤',
+            label: 'Makisalamuha at Mag-Speech sa Plaza',
+            sub: 'Free • 30m • -10 Lakas • +3 Bayanihan & +4 Boto',
+            energyCost: 10,
+            timeMins: 30,
+            run: () => {
+              state.stats.bayanihan += 3;
+              state.votes += 4;
+              gainXP(20);
+              showToast('🎤 Nagustuhan ng mga tao ang iyong plataporma! (+3 Bayanihan, +4 Boto)', 'success');
+            }
+          },
+          {
+            icon: '🍢',
+            label: 'Magtinda ng Street Merienda',
+            sub: '+₱280+ Cash • 45m • -14 Lakas',
+            energyCost: 14,
+            timeMins: 45,
+            run: () => {
+              const earn = 280 + state.stats.diskarte * 6;
+              state.cash += earn;
+              gainXP(25);
+              showToast(`🍢 Ubos ang paninda! Kumita ng ₱${earn}!`, 'success');
+            }
+          }
+        ]
+      },
+      {
+        id: 'palengke',
+        shortName: 'Palengke',
+        name: 'RIZAL PUBLIC MARKET',
+        icon: '🧺',
+        coords: [121.3974, 14.1134],
+        desc: 'Maingay at masiglang bagsakan ng gulay mula sa paanan ng Mt. Banahaw.',
+        negosyo: {
+          id: 'gulay-stall',
+          name: 'Bagsakan Gulay & Buko Stall',
+          cost: 4500,
+          hourlyIncome: 380
+        },
+        actions: [
+          {
+            icon: '📦',
+            label: 'Mag-Kargador at Mag-Ayos ng Paninda',
+            sub: '+₱390+ Cash • 60m • -18 Lakas • +2 Sipag',
+            energyCost: 18,
+            timeMins: 60,
+            run: () => {
+              const pay = 390 + state.stats.sipag * 8;
+              state.cash += pay;
+              state.stats.sipag += 2;
+              gainXP(30);
+              showToast(`📦 Tapos na ang shift sa palengke! (+₱${pay}, +2 Sipag)`, 'success');
+            }
+          },
+          {
+            icon: '🥥',
+            label: 'Uminom ng Malamig na Buko Juice',
+            sub: '-₱40 Cash • +22 Lakas',
+            energyCost: 0,
+            timeMins: 10,
+            run: () => {
+              if (state.cash < 40) { showToast('Kulang ang cash (₱40).', 'error'); return false; }
+              state.cash -= 40;
+              state.energy = Math.min(state.maxEnergy, state.energy + 22);
+              showToast('🥥 Presko! Nabawi ang +22 Lakas.', 'success');
+            }
+          }
+        ]
+      },
+      {
+        id: 'tapsilogan',
+        shortName: '24/7 Tapsilogan',
+        name: 'ALENG NENA 24/7 TAPSILOGAN',
+        icon: '🍳',
+        coords: [121.3935, 14.1118],
+        desc: 'Paboritong kainan ng mga tricycle driver at night-shift workers. Sulit sa tapsilog at barako!',
+        negosyo: {
+          id: 'tapsi-franchise',
+          name: 'Silog & Barako Carinderia',
+          cost: 7500,
+          hourlyIncome: 640
+        },
+        actions: [
+          {
+            icon: '🍛',
+            label: 'Kumain ng Super Tapsilog + Kape',
+            sub: '-₱90 Cash • 15m • +50 Lakas',
+            energyCost: 0,
+            timeMins: 15,
+            run: () => {
+              if (state.cash < 90) { showToast('Kailangan ng ₱90 Cash.', 'error'); return false; }
+              state.cash -= 90;
+              state.energy = Math.min(state.maxEnergy, state.energy + 50);
+              showToast('🍛 Busog lusog! (+50 Lakas)', 'success');
+            }
+          }
+        ]
+      },
+      {
+        id: 'poultry-farm',
+        shortName: 'Banahaw Farm',
+        name: 'BANAHAW POULTRY & PIGGERY',
+        icon: '🐓',
+        coords: [121.3928, 14.1102],
+        desc: 'Malawak na farm sa tabi ng bukirin. Mataas ang kita para sa masisipag.',
+        negosyo: {
+          id: 'egg-farm',
+          name: 'Free-Range Egg & Poultry Coop',
+          cost: 11000,
+          hourlyIncome: 950
+        },
+        actions: [
+          {
+            icon: '🥚',
+            label: 'Mag-Harvest ng Itlog at Magpakain',
+            sub: '+₱480+ Cash • 60m • -20 Lakas • +2 Sipag',
+            energyCost: 20,
+            timeMins: 60,
+            run: () => {
+              const pay = 480 + state.stats.sipag * 10;
+              state.cash += pay;
+              state.stats.sipag += 2;
+              gainXP(35);
+              showToast(`🥚 Magandang ani! (+₱${pay}, +2 Sipag)`, 'success');
+            }
+          }
+        ]
+      },
+      {
+        id: 'high-school',
+        shortName: 'TESDA & School',
+        name: 'RIZAL TECH-VOC & HIGH SCHOOL',
+        icon: '🎓',
+        coords: [121.3982, 14.1142],
+        desc: 'Mag-aral ng bookkeeping, digital skills, at negosyo management para tumaas ang Diskarte.',
+        actions: [
+          {
+            icon: '📘',
+            label: 'TESDA Business & Diskarte Workshop',
+            sub: '-₱60 Cash • 60m • -12 Lakas • +3 Diskarte',
+            energyCost: 12,
+            timeMins: 60,
+            run: () => {
+              if (state.cash < 60) { showToast('Kailangan ng ₱60 Cash.', 'error'); return false; }
+              state.cash -= 60;
+              state.stats.diskarte += 3;
+              gainXP(30);
+              showToast('🎓 Lumawak ang kaalaman sa negosyo! (+3 Diskarte)', 'success');
+            }
+          }
+        ]
+      },
+      {
+        id: 'barangay-hall',
+        shortName: 'Barangay Hall',
+        name: 'BARANGAY HALL & TANOD OUTPOST',
+        icon: '🇵🇭',
+        coords: [121.3968, 14.1114],
+        desc: 'Dito nagpaparehistro ng kandidatura sa halalan at nag-aayos ng Barangay Clearance.',
+        actions: [
+          {
+            icon: '🗳️',
+            label: 'Mag-File ng Candidacy (Kapitan)',
+            sub: 'Kailangan: 25 Bayanihan at ₱500',
+            energyCost: 5,
+            timeMins: 20,
+            run: () => {
+              if (state.registeredCandidate) {
+                openModal('politics');
+                return false;
+              }
+              if (state.stats.bayanihan < 25 || state.cash < 500) {
+                showToast('Kailangan ng 25 Bayanihan at ₱500 Cash para tumakbo.', 'error');
+                return false;
+              }
+              state.cash -= 500;
+              state.registeredCandidate = true;
+              state.votes += 18;
+              gainXP(60);
+              showToast('🇵🇭 Opisyal na Kandidato ka na! (+18 Boto)', 'success');
+              openModal('politics');
+            }
+          },
+          {
+            icon: '🤝',
+            label: 'Bayanihan Clean-Up & Relief Drive',
+            sub: 'Free • 45m • -14 Lakas • +4 Bayanihan & -15% Heat',
+            energyCost: 14,
+            timeMins: 45,
+            run: () => {
+              state.stats.bayanihan += 4;
+              state.votes += 3;
+              state.stats.heat = Math.max(0, state.stats.heat - 15);
+              gainXP(25);
+              showToast('🤝 Pinuri ka ng mga tanod! (+4 Bayanihan, nabawasan ang Heat)', 'success');
+            }
+          }
+        ]
+      },
+      {
+        id: 'eskinita-den',
+        shortName: 'Eskinita',
+        name: 'BACK-ALLEY COLOR GAME & HUSTLE',
+        icon: '🎲',
+        danger: true,
+        coords: [121.3932, 14.1095],
+        desc: 'Mabilisang pera sa sugal at underground deliveries, pero tumataas ang Barangay Heat!',
+        actions: [
+          {
+            icon: '⚡',
+            label: 'High-Stakes Color Game & Courier',
+            sub: '+₱1,100 Cash • 40m • -18 Lakas • +25% Heat',
+            energyCost: 18,
+            timeMins: 40,
+            run: () => {
+              state.cash += 1100;
+              state.stats.heat = Math.min(100, state.stats.heat + 25);
+              if (state.stats.heat >= 75) {
+                const fine = 600;
+                state.cash = Math.max(0, state.cash - fine);
+                state.stats.heat = 20;
+                showToast(`🚨 Nahuli sa checkpoint ng Tanod! Nagmulta ng ₱${fine}.`, 'error');
+              } else {
+                showToast('🎲 Panalo sa mabilisang raket! (+₱1,100 Cash, +25% Heat)', 'info');
+              }
+            }
+          }
+        ]
+      },
+      {
+        id: 'san-pablo-center',
+        shortName: 'San Pablo City',
+        name: 'SAN PABLO CITY PLAZA (7 LAKES)',
+        icon: '🏙️',
+        coords: [121.3255, 14.0695],
+        desc: 'Sentro ng kalakalan sa Laguna. Malaki ang kita sa BPO/Tech gigs at E-Trike Fleet negosyo!',
+        negosyo: {
+          id: 'etrike-fleet',
+          name: 'San Pablo–Rizal E-Trike Fleet',
+          cost: 18000,
+          hourlyIncome: 1650
+        },
+        actions: [
+          {
+            icon: '💻',
+            label: 'Freelance Digital & BPO Sprint',
+            sub: '+₱920+ Cash • 60m • -18 Lakas • Requires 18 Diskarte',
+            energyCost: 18,
+            timeMins: 60,
+            run: () => {
+              if (state.stats.diskarte < 18) {
+                showToast('Kailangan ng at least 18 Diskarte.', 'error');
+                return false;
+              }
+              const pay = 920 + state.stats.diskarte * 12;
+              state.cash += pay;
+              gainXP(45);
+              showToast(`💻 Natapos ang freelance project sa San Pablo! (+₱${pay})`, 'success');
+            }
+          }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 3. LOCAL CHARACTERS / NPCs
+    // =========================================================================
+    const NPCS = [
+      {
+        id: 'kuya-jun',
+        name: 'Kuya Jun',
+        role: 'Jeepney & TODA Barker',
+        emoji: '🧢',
+        bg: '#fde047',
+        baseCoords: [121.3955, 14.1138],
+        coords: [121.3955, 14.1138],
+        quote: '"Bossing! Pag umuulan sa Laguna, nagmamahal ang pamasahe—pero mas mataas din ang kita ng E-Trike at Tapsilogan!"'
+      },
+      {
+        id: 'aling-nena',
+        name: 'Aling Nena',
+        role: 'Carinderia Queen',
+        emoji: '👩🏽‍🍳',
+        bg: '#fda4af',
+        baseCoords: [121.3976, 14.1130],
+        coords: [121.3976, 14.1130],
+        giftEnergy: 20,
+        quote: '"Oh eto, mainit na lugaw at itlog! Libre na sa\'yo, basta pag naging Kapitan ka ayusin mo ang ilaw sa kanto ha!"'
+      },
+      {
+        id: 'kap-berto',
+        name: 'Kap Berto',
+        role: 'Incumbent Captain',
+        emoji: '🕶️',
+        bg: '#99f6e4',
+        baseCoords: [121.3980, 14.1112],
+        coords: [121.3980, 14.1112],
+        quote: '"Magtayo ka ng sarili mong Negosyo sa bayan para makita ng mga botante na kaya mong paunlarin ang barangay!"'
+      }
+    ];
+
+    // =========================================================================
+    // 4. MAP INITIALIZATION & RENDERING
+    // =========================================================================
+    let map;
+    let playerMarker;
+    let routePolyline;
+    const poiMarkers = {};
+    const npcMarkers = {};
+
+    function toLatLng(lngLat) {
+      return [lngLat[1], lngLat[0]];
+    }
+
+    function initMap() {
+      map = L.map('map', {
+        center: toLatLng(CONFIG.startCoords),
+        zoom: 16,
+        zoomControl: false,
+        attributionControl: true
+      });
+
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19
+      }).addTo(map);
+
+      routePolyline = L.polyline([], {
+        color: '#e11d48',
+        weight: 5,
+        dashArray: '10, 8',
+        opacity: 0.95
+      }).addTo(map);
+
+      renderPOIMarkers();
+      renderNPCMarkers();
+      renderPlayerMarker();
+      selectPOI('town-plaza', false);
+      updateHUD();
+      refreshAuthScreenUI();
+    }
+
+    // =========================================================================
+    // 4B. EMAIL ACCOUNT LOGIN, SAVE & LOGOUT SYSTEM
+    // =========================================================================
+    function getSerializableSave() {
+      return {
+        name: state.name,
+        level: state.level,
+        xp: state.xp,
+        cash: state.cash,
+        bank: state.bank,
+        energy: state.energy,
+        maxEnergy: state.maxEnergy,
+        minutesOfDay: state.minutesOfDay,
+        day: state.day,
+        weatherIndex: state.weatherIndex,
+        votes: state.votes,
+        registeredCandidate: state.registeredCandidate,
+        playerCoords: state.playerCoords,
+        ownedNegosyoIds: state.ownedNegosyoIds,
+        stats: state.stats
+      };
+    }
+
+    function applyLoadedSave(data, fallbackName, email) {
+      state.email = email;
+      state.isGuest = false;
+      state.name = data?.name || fallbackName || email.split('@')[0];
+      state.level = data?.level ?? 1;
+      state.xp = data?.xp ?? 0;
+      state.cash = data?.cash ?? 3500;
+      state.bank = data?.bank ?? 6000;
+      state.energy = data?.energy ?? 100;
+      state.maxEnergy = data?.maxEnergy ?? 100;
+      state.minutesOfDay = data?.minutesOfDay ?? 420;
+      state.day = data?.day ?? 1;
+      state.weatherIndex = data?.weatherIndex ?? 0;
+      state.votes = data?.votes ?? 15;
+      state.registeredCandidate = data?.registeredCandidate ?? false;
+      state.playerCoords = Array.isArray(data?.playerCoords) ? data.playerCoords : [...CONFIG.startCoords];
+      state.ownedNegosyoIds = Array.isArray(data?.ownedNegosyoIds) ? data.ownedNegosyoIds : [];
+      state.stats = data?.stats ? { ...state.stats, ...data.stats } : { diskarte: 12, bayanihan: 15, sipag: 10, heat: 0 };
+
+      if (playerMarker) playerMarker.setLatLng(toLatLng(state.playerCoords));
+      renderPOIMarkers();
+      updateAtmosphere();
+      updateHUD();
+      selectPOI(state.selectedPoiId, false);
+    }
+
+    let saveDebounceTimer = null;
+    function triggerAutoSave() {
+      if (!state.email || state.isGuest) return;
+      clearTimeout(saveDebounceTimer);
+      saveDebounceTimer = setTimeout(async () => {
+        if (typeof window.cloudSaveProfileByEmail === 'function') {
+          await window.cloudSaveProfileByEmail(state.email, getSerializableSave());
+        }
+      }, 900);
+    }
+
+    async function handleEmailLogin(e) {
+      e.preventDefault();
+      const emailInput = document.getElementById('login-email-input').value.trim().toLowerCase();
+      const nameInput = document.getElementById('login-name-input').value.trim();
+      if (!emailInput || !emailInput.includes('@')) {
+        showToast('Maglagay ng valid email address.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Loading Character...';
+
+      let existing = null;
+      if (typeof window.cloudLoadProfileByEmail === 'function') {
+        existing = await window.cloudLoadProfileByEmail(emailInput);
+      }
+
+      if (existing) {
+        applyLoadedSave(existing, nameInput, emailInput);
+        showToast(`👋 Maligayang pagbabalik, ${state.name}! Na-load na ang save mo.`, 'success');
+      } else {
+        applyLoadedSave(null, nameInput || emailInput.split('@')[0], emailInput);
+        if (typeof window.cloudSaveProfileByEmail === 'function') {
+          await window.cloudSaveProfileByEmail(emailInput, getSerializableSave());
+        }
+        showToast(`🎉 Bagong character ginawa para sa ${emailInput}!`, 'success');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Sign In & Play';
+      refreshAuthScreenUI();
+    }
+
+    function playAsGuest() {
+      applyLoadedSave(null, 'Juan Dela Cruz', '');
+      state.isGuest = true;
+      enterWorldFromAuth();
+      showToast('Playing as Guest. Mag-login gamit ang email para ma-save ang character.', 'info');
+    }
+
+    function enterWorldFromAuth() {
+      document.getElementById('auth-screen').classList.add('hidden');
+      if (map) {
+        setTimeout(() => {
+          map.invalidateSize();
+          map.flyTo(toLatLng(state.playerCoords), 16, { duration: 0.6 });
+        }, 80);
+      }
+    }
+
+    async function returnToTitleScreen() {
+      if (state.email && !state.isGuest && typeof window.cloudSaveProfileByEmail === 'function') {
+        await window.cloudSaveProfileByEmail(state.email, getSerializableSave());
+        showToast(`☁️ Na-save na ang progress sa ${state.email}`, 'success');
+      }
+      refreshAuthScreenUI();
+      document.getElementById('auth-screen').classList.remove('hidden');
+    }
+
+    function handleLogout() {
+      state.email = '';
+      state.isGuest = false;
+      document.getElementById('login-email-input').value = '';
+      document.getElementById('login-name-input').value = '';
+      refreshAuthScreenUI();
+      showToast('Naka-log out ka na.', 'info');
+    }
+
+    function refreshAuthScreenUI() {
+      const loggedOutForm = document.getElementById('auth-form-logged-out');
+      const loggedInBox = document.getElementById('auth-form-logged-in');
+      if (state.email && !state.isGuest) {
+        loggedOutForm.classList.add('hidden');
+        loggedInBox.classList.remove('hidden');
+        document.getElementById('auth-current-email').textContent = state.email;
+        document.getElementById('auth-character-preview').textContent =
+          `Level ${state.level} • ${state.name} • ₱${state.cash.toLocaleString()} Cash`;
+      } else {
+        loggedOutForm.classList.remove('hidden');
+        loggedInBox.classList.add('hidden');
+      }
+    }
+
+    function openAccountSettingsModal() {
+      openCustomModal('⚙️ Account & Character Settings', `
+        <div class="flex flex-col gap-3">
+          <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-700 text-xs font-bold text-teal-900">
+            Email Account: ${state.email || 'Guest Mode'}
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-zinc-700 mb-1">Character Name</label>
+            <input id="settings-char-name" type="text" value="${state.name}" maxlength="24"
+              class="w-full border-2 border-zinc-900 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+          <button onclick="saveSettingsFromTitle()" class="komiks-btn w-full bg-amber-300 hover:bg-amber-400 font-extrabold py-2.5 rounded-xl">
+            Save Changes
+          </button>
+        </div>
+      `);
+    }
+
+    async function saveSettingsFromTitle() {
+      const val = document.getElementById('settings-char-name').value.trim();
+      if (val) {
+        state.name = val;
+        updateHUD();
+        refreshAuthScreenUI();
+        if (state.email && typeof window.cloudSaveProfileByEmail === 'function') {
+          await window.cloudSaveProfileByEmail(state.email, getSerializableSave());
+        }
+        showToast('Na-update na ang pangalan ng character!', 'success');
+      }
+      closeModal();
+    }
+
+    function openModal(type) {
+      if (type === 'negosyo') {
+        const negPois = POIS.filter(p => p.negosyo);
+        const cards = negPois.map(p => {
+          const owned = state.ownedNegosyoIds.includes(p.negosyo.id);
+          return `
+            <div class="p-3 rounded-xl border-2 border-zinc-900 ${owned ? 'bg-teal-100' : 'bg-white'} flex items-center justify-between gap-2">
+              <div>
+                <div class="font-extrabold text-xs text-zinc-900">${p.icon} ${p.negosyo.name}</div>
+                <div class="text-[11px] font-semibold text-zinc-600">${p.shortName} • <span class="text-teal-800 font-bold">+₱${p.negosyo.hourlyIncome}/hr</span></div>
+              </div>
+              <button onclick="closeModal(); selectPOI('${p.id}', true);"
+                class="komiks-btn ${owned ? 'bg-teal-600 text-white' : 'bg-amber-300 text-zinc-900'} text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">
+                ${owned ? 'Owned ✓' : `₱${p.negosyo.cost.toLocaleString()}`}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        openCustomModal('🏪 My Laguna Negosyo Empire', `
+          <p class="text-xs text-zinc-600 mb-3">Bumili ng mga negosyo sa bawat kanto ng Laguna para kumita ng <strong>passive pesos bawat oras</strong> kahit naglalakbay ka!</p>
+          <div class="flex flex-col gap-2">${cards}</div>
+        `);
+      } else if (type === 'raket') {
+        const rows = POIS.map(p => `
+          <div class="p-2.5 rounded-xl border-2 border-zinc-900 bg-amber-50/70 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-xs">${p.icon} ${p.name}</div>
+              <div class="text-[11px] text-zinc-600">${p.actions[0].label}</div>
+            </div>
+            <button onclick="closeModal(); selectPOI('${p.id}', true);" class="komiks-btn bg-amber-300 text-xs font-extrabold px-2.5 py-1.5 rounded-lg shrink-0">
+              Puntahan
+            </button>
+          </div>
+        `).join('');
+        openCustomModal('💼 Mga Raket at Hanapbuhay sa Laguna', `<div class="flex flex-col gap-2">${rows}</div>`);
+      } else if (type === 'politics') {
+        const won = state.votes >= 100 && state.registeredCandidate;
+        openCustomModal('🏛️ Halalan sa Barangay Rizal', `
+          <div class="p-3 rounded-xl border-2 border-zinc-900 ${won ? 'bg-teal-100' : 'bg-amber-100'} mb-3">
+            <div class="font-extrabold text-xs uppercase">${won ? '🏆 PANALO KA NA BILANG KAPITAN!' : '📊 Kasalukuyang Boto Mo'}</div>
+            <div class="font-display font-bold text-2xl text-zinc-900 mt-1">${state.votes} / 100 Boto</div>
+            <div class="text-[11px] font-semibold text-zinc-700 mt-1">
+              Status: ${state.registeredCandidate ? '✅ Opisyal na Kandidato' : '⚠️ Hindi pa nakarehistro sa Barangay Hall'}
+            </div>
+          </div>
+          <p class="text-xs text-zinc-700 mb-3">Mag-speech sa <strong>Rizal Plaza</strong>, mag-sponsor ng liga sa <strong>Diskarte!</strong>, at mag-file ng candidacy sa <strong>Barangay Hall</strong>.</p>
+          <button onclick="closeModal(); selectPOI('barangay-hall', true);" class="komiks-btn w-full bg-rose-600 text-white font-extrabold py-2.5 rounded-xl">
+            Pumunta sa Barangay Hall
+          </button>
+        `);
+      } else if (type === 'bank') {
+        openCustomModal('🏦 Kooperatiba & Rural Bank Vault', `
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="p-2.5 rounded-xl border-2 border-zinc-900 bg-amber-50">
+              <div class="text-[10px] font-extrabold text-zinc-500">CASH SA BULSA</div>
+              <div class="font-display font-bold text-base">₱${state.cash.toLocaleString()}</div>
+            </div>
+            <div class="p-2.5 rounded-xl border-2 border-zinc-900 bg-teal-50">
+              <div class="text-[10px] font-extrabold text-teal-700">IPON SA BANGKO (0.8%/day)</div>
+              <div class="font-display font-bold text-base text-teal-900">₱${state.bank.toLocaleString()}</div>
+            </div>
+          </div>
+          <input id="bank-amt" type="number" value="1000" min="100" step="100"
+            class="w-full border-2 border-zinc-900 rounded-xl px-3 py-2 text-sm font-bold mb-2.5" />
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="bankAction('deposit')" class="komiks-btn bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-2.5 rounded-xl">
+              Deposit
+            </button>
+            <button onclick="bankAction('withdraw')" class="komiks-btn bg-amber-300 hover:bg-amber-400 text-zinc-900 font-extrabold py-2.5 rounded-xl">
+              Withdraw
+            </button>
+          </div>
+        `);
+      }
+    }
+
+    // =========================================================================
+    // 5. MAP MARKERS, OSRM TRANSIT & LOCATION EXPLORER
+    // =========================================================================
+    function renderPOIMarkers() {
+      POIS.forEach(poi => {
+        const isOwned = poi.negosyo && state.ownedNegosyoIds.includes(poi.negosyo.id);
+        const isSelected = state.selectedPoiId === poi.id;
+        const extraClass = isSelected ? 'selected' : isOwned ? 'owned' : poi.danger ? 'danger' : '';
+
+        const html = `<div class="signboard-poi ${extraClass}" style="transform: translate(-50%, -100%);">
+          <span>${poi.icon}</span>
+          <span>${poi.shortName}</span>
+          ${isOwned ? '<span class="text-teal-700">★</span>' : ''}
+        </div>`;
+
+        const icon = L.divIcon({ className: 'custom-div-icon', html, iconSize: [0, 0] });
+        if (poiMarkers[poi.id]) {
+          poiMarkers[poi.id].setIcon(icon);
+        } else {
+          const marker = L.marker(toLatLng(poi.coords), { icon }).addTo(map);
+          marker.on('click', () => selectPOI(poi.id, true));
+          poiMarkers[poi.id] = marker;
+        }
+      });
+    }
+
+    function renderNPCMarkers() {
+      NPCS.forEach(npc => {
+        const html = `<div class="npc-komiks" style="transform: translate(-50%, -100%);">
+          <div class="npc-badge" style="background:${npc.bg};">${npc.emoji}</div>
+          <div class="npc-tag">${npc.name}</div>
+        </div>`;
+        const icon = L.divIcon({ className: 'custom-div-icon', html, iconSize: [0, 0] });
+        if (!npcMarkers[npc.id]) {
+          const m = L.marker(toLatLng(npc.coords), { icon }).addTo(map);
+          m.on('click', () => interactWithNPC(npc));
+          npcMarkers[npc.id] = m;
+        }
+      });
+    }
+
+    function renderPlayerMarker() {
+      const html = `<div class="player-avatar-wrap" style="transform: translate(-50%, -95%);">
+        <div class="player-halo"></div>
+        <div class="player-box">🧑🏽‍🌾</div>
+        <div class="player-banner">IKAW</div>
+      </div>`;
+      const icon = L.divIcon({ className: 'custom-div-icon', html, iconSize: [0, 0] });
+      playerMarker = L.marker(toLatLng(state.playerCoords), { icon, zIndexOffset: 500 }).addTo(map);
+    }
+
+    function calcMeters(c1, c2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(c2[1] - c1[1]);
+      const dLon = toRad(c2[0] - c1[0]);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(c1[1])) * Math.cos(toRad(c2[1])) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    function selectPOI(poiId, panTo = false) {
+      state.selectedPoiId = poiId;
+      renderPOIMarkers();
+      const poi = POIS.find(p => p.id === poiId);
+      if (!poi) return;
+
+      if (panTo && map) {
+        map.flyTo(toLatLng(poi.coords), Math.max(map.getZoom(), 16), { duration: 0.5 });
+      }
+
+      const distMeters = calcMeters(state.playerCoords, poi.coords);
+      const isHere = distMeters <= 85;
+
+      document.getElementById('explore-title').textContent = `${poi.icon} ${poi.name}`;
+      document.getElementById('explore-desc').textContent = poi.desc;
+      document.getElementById('explore-distance').textContent = isHere
+        ? 'Nandito ka'
+        : distMeters < 1000 ? `${distMeters} m away` : `${(distMeters / 1000).toFixed(1)} km away`;
+
+      // Negosyo Banner
+      const negBanner = document.getElementById('explore-negosyo-banner');
+      if (poi.negosyo) {
+        negBanner.classList.remove('hidden');
+        const owned = state.ownedNegosyoIds.includes(poi.negosyo.id);
+        document.getElementById('negosyo-name').textContent = poi.negosyo.name;
+        document.getElementById('negosyo-yield').textContent = `Earns +₱${poi.negosyo.hourlyIncome}/hr passive income`;
+        const buyBtn = document.getElementById('negosyo-buy-btn');
+        if (owned) {
+          buyBtn.textContent = 'Owned ✓';
+          buyBtn.className = 'komiks-btn bg-teal-700 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0';
+          buyBtn.onclick = null;
+        } else {
+          buyBtn.textContent = `Buy ₱${poi.negosyo.cost.toLocaleString()}`;
+          buyBtn.className = 'komiks-btn bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer';
+          buyBtn.onclick = () => buyNegosyo(poi);
+        }
+      } else {
+        negBanner.classList.add('hidden');
+      }
+
+      // Actions or Transit Options
+      const container = document.getElementById('explore-actions-container');
+      container.innerHTML = '';
+
+      if (isHere) {
+        poi.actions.forEach(act => {
+          const btn = document.createElement('button');
+          btn.className = 'komiks-btn w-full bg-amber-300 hover:bg-amber-400 text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-zinc-900 truncate">${act.icon} ${act.label}</div>
+              <div class="text-[10.5px] font-semibold text-zinc-700 truncate">${act.sub}</div>
+            </div>
+            <span class="text-xs font-extrabold text-zinc-900 shrink-0">Gawin →</span>
+          `;
+          btn.onclick = () => executeAction(act);
+          container.appendChild(btn);
+        });
+      } else {
+        const w = WEATHERS[state.weatherIndex];
+        const walkEnergy = Math.max(2, Math.round((distMeters / 130) * w.energyMult));
+        const walkMins = Math.max(2, Math.round(distMeters / 75));
+        const jeepFare = Math.max(CONFIG.jeepneyMinFare, Math.round((CONFIG.jeepneyMinFare + (distMeters / 1000) * 6) * w.fareMult));
+        const jeepMins = Math.max(1, Math.round(distMeters / 350));
+
+        const walkBtn = document.createElement('button');
+        walkBtn.className = 'komiks-btn w-full bg-white hover:bg-amber-50 text-left px-3 py-2 rounded-xl flex items-center justify-between cursor-pointer';
+        walkBtn.innerHTML = `
+          <div>
+            <div class="text-xs font-extrabold text-zinc-900">🚶🏽 Maglakad (Walk)</div>
+            <div class="text-[10.5px] font-semibold text-zinc-600">Free • ${walkMins} min • -${walkEnergy} Lakas</div>
+          </div>
+          <span class="text-xs font-extrabold text-teal-700">Lakad →</span>
+        `;
+        walkBtn.onclick = () => startTravelTo(poi, 'walk', 0, walkEnergy, walkMins);
+        container.appendChild(walkBtn);
+
+        const rideBtn = document.createElement('button');
+        rideBtn.className = 'komiks-btn w-full bg-amber-300 hover:bg-amber-400 text-left px-3 py-2 rounded-xl flex items-center justify-between cursor-pointer';
+        rideBtn.innerHTML = `
+          <div>
+            <div class="text-xs font-extrabold text-zinc-900">🚐 Sumakay ng Jeep / Trike</div>
+            <div class="text-[10.5px] font-semibold text-zinc-800">₱${jeepFare} Fare • ${jeepMins} min • -1 Lakas</div>
+          </div>
+          <span class="text-xs font-extrabold text-rose-700">Sakay →</span>
+        `;
+        rideBtn.onclick = () => startTravelTo(poi, 'jeep', jeepFare, 1, jeepMins);
+        container.appendChild(rideBtn);
+      }
+    }
+
+    async function startTravelTo(poi, mode, fare, energyCost, gameMins) {
+      if (state.isTraveling) return;
+      if (state.cash < fare) {
+        showToast(`Kulang ang pamasahe (₱${fare}).`, 'error');
+        return;
+      }
+      if (state.energy < energyCost) {
+        showToast('Pagod ka na! Magpahinga o kumain muna.', 'error');
+        return;
+      }
+
+      state.cash -= fare;
+      state.energy = Math.max(0, state.energy - energyCost);
+      state.isTraveling = true;
+      state.travelAbort = false;
+      updateHUD();
+
+      const banner = document.getElementById('travel-banner');
+      banner.classList.remove('hidden');
+      document.getElementById('travel-icon').textContent = mode === 'jeep' ? '🚐' : '🚶🏽';
+      document.getElementById('travel-label').textContent = `Byahe papuntang ${poi.shortName}...`;
+
+      let pathCoords = [state.playerCoords, poi.coords];
+      try {
+        const profile = mode === 'jeep' ? 'driving' : 'foot';
+        const url = `https://router.project-osrm.org/route/v1/${profile}/${state.playerCoords[0]},${state.playerCoords[1]};${poi.coords[0]},${poi.coords[1]}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.routes && data.routes[0]?.geometry?.coordinates?.length > 1) {
+          pathCoords = data.routes[0].geometry.coordinates;
+        }
+      } catch (e) {
+        // Fallback straight interpolation
+      }
+
+      routePolyline.setLatLngs(pathCoords.map(toLatLng));
+
+      const durationMs = mode === 'jeep' ? 1600 : 2400;
+      const startTime = performance.now();
+
+      function step(now) {
+        if (state.travelAbort) {
+          finishTravel(false, poi, gameMins);
+          return;
+        }
+        const t = Math.min(1, (now - startTime) / durationMs);
+        const exactIdx = t * (pathCoords.length - 1);
+        const idx = Math.floor(exactIdx);
+        const frac = exactIdx - idx;
+        const p1 = pathCoords[idx];
+        const p2 = pathCoords[Math.min(pathCoords.length - 1, idx + 1)];
+        const cur = [p1[0] + (p2[0] - p1[0]) * frac, p1[1] + (p2[1] - p1[1]) * frac];
+
+        state.playerCoords = cur;
+        playerMarker.setLatLng(toLatLng(cur));
+        document.getElementById('travel-bar').style.width = `${Math.round(t * 100)}%`;
+        document.getElementById('travel-pct').textContent = `${Math.round(t * 100)}%`;
+
+        if (t < 1) {
+          requestAnimationFrame(step);
+        } else {
+          finishTravel(true, poi, gameMins);
+        }
+      }
+      requestAnimationFrame(step);
+    }
+
+    function finishTravel(arrived, poi, gameMins) {
+      state.isTraveling = false;
+      document.getElementById('travel-banner').classList.add('hidden');
+      routePolyline.setLatLngs([]);
+      if (arrived) {
+        state.playerCoords = [...poi.coords];
+        playerMarker.setLatLng(toLatLng(state.playerCoords));
+        advanceTime(gameMins);
+        showToast(`📍 Nakarating ka na sa ${poi.shortName}!`, 'success');
+      }
+      selectPOI(poi.id, false);
+      updateHUD();
+    }
+
+    function cancelTravel() {
+      state.travelAbort = true;
+      showToast('🛑 Pumara ka sa tabi ng kalsada.', 'info');
+    }
+
+    // =========================================================================
+    // 6. ACTIONS, NEGOSYO, TIME, WEATHER & STREET EVENTS
+    // =========================================================================
+    function executeAction(act) {
+      if (state.energy < act.energyCost) {
+        showToast('Pagod ka na! Kumain sa Tapsilogan o mag-Pahinga.', 'error');
+        return;
+      }
+      const ok = act.run();
+      if (ok === false) return;
+      state.energy = Math.max(0, state.energy - act.energyCost);
+      advanceTime(act.timeMins);
+      updateHUD();
+      selectPOI(state.selectedPoiId, false);
+    }
+
+    function buyNegosyo(poi) {
+      if (!poi.negosyo) return;
+      if (state.ownedNegosyoIds.includes(poi.negosyo.id)) return;
+      if (state.cash < poi.negosyo.cost) {
+        showToast(`Kailangan ng ₱${poi.negosyo.cost.toLocaleString()} Cash para bilhin ang negosyong ito.`, 'error');
+        return;
+      }
+      state.cash -= poi.negosyo.cost;
+      state.ownedNegosyoIds.push(poi.negosyo.id);
+      state.votes += 6;
+      gainXP(50);
+      showToast(`🎉 Nabili mo na ang ${poi.negosyo.name}! (+₱${poi.negosyo.hourlyIncome}/hr)`, 'success');
+      renderPOIMarkers();
+      selectPOI(poi.id, false);
+      updateHUD();
+    }
+
+    function getPassiveHourlyIncome() {
+      return POIS.reduce((sum, p) => {
+        if (p.negosyo && state.ownedNegosyoIds.includes(p.negosyo.id)) {
+          return sum + p.negosyo.hourlyIncome;
+        }
+        return sum;
+      }, 0);
+    }
+
+    function advanceTime(mins) {
+      const prevHour = Math.floor(state.minutesOfDay / 60);
+      state.minutesOfDay += mins;
+      const newHour = Math.floor(state.minutesOfDay / 60);
+
+      const hoursPassed = newHour - prevHour;
+      if (hoursPassed > 0) {
+        const passive = getPassiveHourlyIncome() * hoursPassed;
+        if (passive > 0) {
+          state.cash += passive;
+          showToast(`💰 Kita sa Negosyo: +₱${passive.toLocaleString()}!`, 'success');
+        }
+        if (Math.random() < 0.35) {
+          state.weatherIndex = (state.weatherIndex + 1) % WEATHERS.length;
+          updateAtmosphere();
+        }
+      }
+
+      if (state.minutesOfDay >= 1440) {
+        state.minutesOfDay -= 1440;
+        state.day += 1;
+        const interest = Math.round(state.bank * 0.008);
+        if (interest > 0) {
+          state.bank += interest;
+          showToast(`🌅 Day ${state.day}! Bank interest: +₱${interest.toLocaleString()}`, 'info');
+        }
+      }
+    }
+
+    function updateAtmosphere() {
+      const mapEl = document.getElementById('map');
+      mapEl.classList.remove('atmosphere-golden', 'atmosphere-rain', 'atmosphere-night');
+      const hour = Math.floor(state.minutesOfDay / 60);
+      if (hour >= 19 || hour < 5) {
+        mapEl.classList.add('atmosphere-night');
+      } else if (WEATHERS[state.weatherIndex].atm) {
+        mapEl.classList.add(WEATHERS[state.weatherIndex].atm);
+      }
+    }
+
+    function gainXP(amount) {
+      state.xp += amount;
+      const needed = state.level * 100;
+      if (state.xp >= needed) {
+        state.xp -= needed;
+        state.level += 1;
+        state.maxEnergy += 5;
+        state.energy = state.maxEnergy;
+        showToast(`⭐ LEVEL UP! Level ${state.level} ka na!`, 'success');
+      }
+    }
+
+    function triggerRandomStreetEvent() {
+      if (state.energy < 8) {
+        showToast('Kailangan ng at least 8 Lakas para maghanap ng diskarte.', 'error');
+        return;
+      }
+      state.energy -= 8;
+      advanceTime(25);
+      const events = [
+        () => {
+          const bonus = 240 + state.stats.diskarte * 10;
+          state.cash += bonus;
+          showToast(`🎲 Nakatulong ka mag-benta ng lanzones sa highway! (+₱${bonus})`, 'success');
+        },
+        () => {
+          state.votes += 5;
+          state.stats.bayanihan += 2;
+          showToast('🏀 Nag-sponsor ka ng bola sa Barangay Basketball Liga! (+5 Boto, +2 Bayanihan)', 'success');
+        },
+        () => {
+          state.stats.diskarte += 2;
+          showToast('💡 Nakakwentuhan mo ang isang negosyante sa kanto! (+2 Diskarte)', 'success');
+        },
+        () => {
+          if (state.cash >= 120) {
+            state.cash -= 120;
+            state.votes += 4;
+            showToast('☂️ Namigay ka ng kapote sa mga estudyante sa ulan (-₱120, +4 Boto)', 'info');
+          } else {
+            state.energy = Math.min(state.maxEnergy, state.energy + 15);
+            showToast('☕ Binigyan ka ng libreng kape ni Kuya Jun! (+15 Lakas)', 'success');
+          }
+        }
+      ];
+      events[Math.floor(Math.random() * events.length)]();
+      updateHUD();
+    }
+
+    function sleepAtHome() {
+      const passive = getPassiveHourlyIncome() * 6;
+      state.energy = state.maxEnergy;
+      state.cash += passive;
+      advanceTime(360);
+      updateAtmosphere();
+      updateHUD();
+      showToast(`🛏️ Nagpahinga ka ng 6 oras! Full Lakas${passive > 0 ? ` at +₱${passive.toLocaleString()} kita sa Negosyo!` : '!'}`, 'success');
+    }
+
+    function interactWithNPC(npc) {
+      let extra = '';
+      if (npc.giftEnergy) {
+        state.energy = Math.min(state.maxEnergy, state.energy + npc.giftEnergy);
+        extra = `<div class="mt-2 p-2 rounded-lg bg-amber-100 border border-zinc-900 text-xs font-extrabold">+${npc.giftEnergy} Lakas mula kay ${npc.name}!</div>`;
+        updateHUD();
+      }
+      openCustomModal(`${npc.emoji} ${npc.name} (${npc.role})`, `
+        <p class="text-sm font-semibold text-zinc-800 italic leading-relaxed">${npc.quote}</p>
+        ${extra}
+      `);
+    }
+
+    // =========================================================================
+    // 7. HUD, ZOOM PRESETS & MODALS
+    // =========================================================================
+    function formatClock(mins) {
+      const h24 = Math.floor(mins / 60) % 24;
+      const m = mins % 60;
+      const ampm = h24 >= 12 ? 'PM' : 'AM';
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h12}:${String(m).padStart(2, '0')} ${ampm}`;
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-level').textContent = state.level;
+      document.getElementById('hud-name').textContent = state.name;
+      document.getElementById('hud-title').textContent = `${state.registeredCandidate ? 'Kandidato' : 'Negosyante'} • ${state.ownedNegosyoIds.length} Negosyo Owned`;
+      document.getElementById('hud-cash').textContent = `₱${state.cash.toLocaleString()}`;
+      document.getElementById('hud-passive').textContent = `+₱${getPassiveHourlyIncome().toLocaleString()} / hr`;
+
+      const pct = Math.round((state.energy / state.maxEnergy) * 100);
+      document.getElementById('hud-energy-bar').style.width = `${pct}%`;
+      document.getElementById('hud-energy-val').textContent = state.energy;
+      document.getElementById('hud-clock').textContent = formatClock(state.minutesOfDay);
+
+      document.getElementById('stat-diskarte').textContent = state.stats.diskarte;
+      document.getElementById('stat-bayanihan').textContent = state.stats.bayanihan;
+      document.getElementById('stat-sipag').textContent = state.stats.sipag;
+      document.getElementById('stat-heat').textContent = `${state.stats.heat}%`;
+
+      const w = WEATHERS[state.weatherIndex];
+      document.getElementById('weather-icon').textContent = w.icon;
+      document.getElementById('weather-label').textContent = w.label;
+      document.getElementById('date-label').textContent = `Day ${state.day} • ${state.email ? state.email : 'Guest'}`;
+
+      document.getElementById('election-pill-title').textContent = `Halalan: ${state.votes} / 100 Boto`;
+      triggerAutoSave();
+    }
+
+    function setZoomPreset(preset) {
+      document.querySelectorAll('.zoom-pill').forEach(btn => {
+        btn.className = 'zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-700 hover:bg-amber-100';
+      });
+      const active = document.getElementById(`zoom-btn-${preset}`);
+      if (active) active.className = 'zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-zinc-900 text-amber-300';
+
+      if (!map) return;
+      if (preset === 'street') map.flyTo(toLatLng(state.playerCoords), 17, { duration: 0.6 });
+      if (preset === 'town') map.flyTo(toLatLng(CONFIG.startCoords), 15, { duration: 0.6 });
+      if (preset === 'province') map.flyTo([14.09, 121.36], 12, { duration: 0.7 });
+      if (preset === 'philippines') map.flyTo([14.55, 121.15], 8, { duration: 0.8 });
+    }
+
+    function toggleExploreMinimize() {
+      state.exploreMinimized = !state.exploreMinimized;
+      document.getElementById('explore-body').classList.toggle('hidden', state.exploreMinimized);
+      document.getElementById('explore-min-btn').textContent = state.exploreMinimized ? '+' : '−';
+    }
+
+    function openCustomModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+    }
+
+    function closeModalOnBackdrop(e) {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    }
+
+    function openEditNameModal() {
+      openCustomModal('🧑🏽‍🌾 Palitan ang Pangalan', `
+        <input id="input-player-name" type="text" value="${state.name}" maxlength="24"
+          class="w-full border-2 border-zinc-900 rounded-xl px-3 py-2 text-sm font-bold mb-3" />
+        <button onclick="saveName()" class="komiks-btn w-full bg-amber-300 hover:bg-amber-400 font-extrabold py-2.5 rounded-xl">
+          Save Name
+        </button>
+      `);
+    }
+
+    function saveName() {
+      const val = document.getElementById('input-player-name').value.trim();
+      if (val) { state.name = val; updateHUD(); }
+      closeModal();
+    }
+
+    function bankAction(type) {
+      const amt = parseInt(document.getElementById('bank-amt').value, 10);
+      if (isNaN(amt) || amt <= 0) return;
+      if (type === 'deposit') {
+        if (state.cash < amt) { showToast('Kulang ang cash.', 'error'); return; }
+        state.cash -= amt;
+        state.bank += amt;
+        showToast(`🏦 Nag-deposit ng ₱${amt.toLocaleString()}!`, 'success');
+      } else {
+        if (state.bank < amt) { showToast('Kulang ang ipon sa bangko.', 'error'); return; }
+        state.bank -= amt;
+        state.cash += amt;
+        showToast(`💵 Nag-withdraw ng ₱${amt.toLocaleString()}!`, 'success');
+      }
+      updateHUD();
+      openModal('bank');
+    }
+
+    // =========================================================================
+    // 10. TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600 text-white' : type === 'success' ? 'bg-amber-300 text-zinc-900' : 'bg-white text-zinc-900';
+      el.className = `komiks-card-sm ${bg} px-3.5 py-2.5 rounded-xl text-xs font-extrabold pop-in`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    window.addEventListener('load', initMap);
+  </script>
+</body>
+</html>
