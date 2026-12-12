@@ -1728,13 +1728,15 @@
         desc: 'Custom waypoint sa mapa. Pwede kang maglakad o sumakay ng tricycle papunta rito.',
         actions: [
           {
-            label: '📸 Mag-Sightseeing at Magpahinga Saglit',
-            sub: 'Free • +5 Lakas',
+            label: '☕ Magpahinga at Magmeryenda sa Tabing-Daan',
+            sub: '-₱50 Cash • +20 Lakas',
             energyCost: 0,
-            timeMins: 10,
+            timeMins: 15,
             run: () => {
-              state.energy = Math.min(state.maxEnergy, state.energy + 5);
-              showToast('🌬️ Nagpahinga ka saglit sa tabi ng kalsada (+5 Lakas).', 'info');
+              if (state.cash < 50) { showToast('Kailangan ng ₱50!', 'error'); return false; }
+              state.cash -= 50;
+              state.energy = Math.min(state.maxEnergy, state.energy + 20);
+              showToast('☕ Nakapagpahinga ka saglit! (+20 Lakas)', 'success');
             }
           }
         ]
@@ -1743,62 +1745,16 @@
     }
 
     // =========================================================================
-    // 3. SYNCHRONIZED SHARED GLOBAL WORLD CLOCK (1 REAL SEC = 1 IN-GAME MIN)
-    // =========================================================================
-    let worldClockInterval = null;
-    let lastProcessedGlobalHour = null;
-    let lastProcessedGlobalDay = null;
-
-    function syncSharedWorldClock(isTick = false) {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const totalGameMinutes = nowSec;
-      const minutesOfDay = totalGameMinutes % 1440;
-      const globalDay = Math.floor(totalGameMinutes / 1440) + 1;
-      const globalHour = Math.floor(totalGameMinutes / 60);
-
-      state.minutesOfDay = minutesOfDay;
-      state.day = globalDay;
-      state.weatherIndex = Math.floor(globalHour / 4) % WEATHERS.length;
-
-      if (lastProcessedGlobalHour !== null && globalHour > lastProcessedGlobalHour && isTick) {
-        const passive = getPassiveHourlyIncome();
-        if (passive > 0) {
-          state.cash += passive;
-          showToast(`🏪 Hourly Negosyo Kita: +₱${passive.toLocaleString()}!`, 'success');
-        }
-      }
-      lastProcessedGlobalHour = globalHour;
-
-      if (lastProcessedGlobalDay !== null && globalDay > lastProcessedGlobalDay && isTick) {
-        const interest = Math.round(state.bank * 0.02);
-        if (interest > 0) {
-          state.bank += interest;
-          showToast(`🏦 Daily Bank Interest: +₱${interest.toLocaleString()}!`, 'success');
-        }
-      }
-      lastProcessedGlobalDay = globalDay;
-
-      updateAtmosphere();
-      const clockEl = document.getElementById('hud-clock');
-      if (clockEl) clockEl.textContent = formatClock(state.minutesOfDay);
-    }
-
-    function startGlobalWorldTicker() {
-      syncSharedWorldClock(false);
-      if (worldClockInterval) clearInterval(worldClockInterval);
-      worldClockInterval = setInterval(() => {
-        syncSharedWorldClock(true);
-      }, 1000);
-    }
-
-    // =========================================================================
-    // 4. MAPLIBRE GL JS + OPENFREEMAP (OPENMAPTILES VECTOR ENGINE) & ROUTING
+    // 3. SHARED GLOBAL WORLD CLOCK (1 REAL SEC = 1 IN-GAME MIN) & MAP HELPERS
     // =========================================================================
     let map = null;
+    let mapEngineReady = false;
     let poiMarkers = [];
     let npcMarkers = [];
     let playerMarker = null;
-    let mapEngineReady = false;
+    let worldClockInterval = null;
+    let lastSyncedWorldMinute = null;
+    let lastSyncedWorldDay = null;
 
     function calcMeters(a, b) {
       const R = 6371000;
@@ -1810,7 +1766,59 @@
       return Math.round(R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x)));
     }
 
-    // Loads OpenFreeMap (OpenMapTiles vector schema) cleanly in both sandboxed previews and live Cloudflare/Netlify domains
+    function syncSharedWorldClock(triggerPayouts = true) {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const totalGameMinutes = nowSec;
+      const currentDay = Math.floor(totalGameMinutes / 1440) + 1;
+      const currentMinutesOfDay = totalGameMinutes % 1440;
+      const currentHourBlock = Math.floor(totalGameMinutes / 60);
+
+      state.day = currentDay;
+      state.minutesOfDay = currentMinutesOfDay;
+      state.weatherIndex = currentHourBlock % WEATHERS.length;
+
+      if (triggerPayouts && lastSyncedWorldMinute !== null && totalGameMinutes > lastSyncedWorldMinute) {
+        const prevHourBlock = Math.floor(lastSyncedWorldMinute / 60);
+        if (currentHourBlock > prevHourBlock) {
+          const passive = getPassiveHourlyIncome();
+          if (passive > 0) {
+            state.cash += passive;
+            showToast(`🏪 Kita ng Negosyo: +₱${passive.toLocaleString()}`, 'success');
+          }
+        }
+        if (lastSyncedWorldDay !== null && currentDay > lastSyncedWorldDay) {
+          const interest = Math.round(state.bank * 0.02);
+          if (interest > 0) {
+            state.bank += interest;
+            showToast(`🏦 Daily Bank Interest: +₱${interest.toLocaleString()}!`, 'info');
+          }
+        }
+      }
+
+      lastSyncedWorldMinute = totalGameMinutes;
+      lastSyncedWorldDay = currentDay;
+
+      updateAtmosphere();
+      if (document.getElementById('hud-clock')) {
+        document.getElementById('hud-clock').textContent = formatClock(state.minutesOfDay);
+      }
+      if (document.getElementById('weather-icon')) {
+        const w = WEATHERS[state.weatherIndex];
+        document.getElementById('weather-icon').textContent = w.icon;
+        document.getElementById('weather-label').textContent = w.label;
+        document.getElementById('date-label').textContent = `Day ${state.day} • ${state.email ? state.email : 'Guest'}`;
+      }
+    }
+
+    function startGlobalWorldTicker() {
+      syncSharedWorldClock(false);
+      if (worldClockInterval) clearInterval(worldClockInterval);
+      worldClockInterval = setInterval(() => {
+        syncSharedWorldClock(true);
+      }, 1000);
+    }
+
+    // Loads OpenFreeMap (OpenMapTiles vector schema) and applies a vibrant colorful Philippine Game Map theme
     async function loadOpenMapTilesVectorStyle() {
       const styleUrls = [
         'https://tiles.openfreemap.org/styles/liberty',
@@ -1821,11 +1829,97 @@
           const res = await fetch(url);
           if (!res.ok) continue;
           const styleJson = await res.json();
-          // Strip relative sprite URLs that trigger sandboxed blob iframe SecurityError in worker threads
           delete styleJson.sprite;
           if (styleJson.glyphs && !styleJson.glyphs.startsWith('http')) {
             styleJson.glyphs = 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf';
           }
+
+          // Restyle vector layers into a bright, colorful Philippine Town & Farmland RPG map (no black/gray buildings!)
+          if (Array.isArray(styleJson.layers)) {
+            styleJson.layers = styleJson.layers.map(layer => {
+              const id = String(layer.id || '').toLowerCase();
+              const srcLayer = String(layer['source-layer'] || '').toLowerCase();
+
+              // 1. Warm sunny cream base ground
+              if (layer.type === 'background') {
+                layer.paint = { ...layer.paint, 'background-color': '#f5f0dc' };
+              }
+
+              // 2. Lush green rice fields, farmland, parks & forests
+              if (srcLayer === 'landuse' || srcLayer === 'landcover' || id.includes('park') || id.includes('grass') || id.includes('farm') || id.includes('wood')) {
+                if (layer.type === 'fill') {
+                  const isFarm = id.includes('farm') || id.includes('crop') || id.includes('agri') || id.includes('meadow');
+                  layer.paint = {
+                    ...layer.paint,
+                    'fill-color': isFarm ? '#b7df7c' : '#8ed081',
+                    'fill-outline-color': isFarm ? '#9cc963' : '#74ba67',
+                    'fill-opacity': 0.9
+                  };
+                }
+              }
+
+              // 3. Vibrant tropical blue rivers & lakes (e.g. Sampaloc Lake)
+              if (srcLayer === 'water' || id.includes('water')) {
+                if (layer.type === 'fill') {
+                  layer.paint = { ...layer.paint, 'fill-color': '#56b4d3' };
+                } else if (layer.type === 'line') {
+                  layer.paint = { ...layer.paint, 'line-color': '#56b4d3' };
+                }
+              }
+
+              // 4. Clean white/sun-gold roads with crisp borders
+              if (srcLayer === 'transportation' && layer.type === 'line') {
+                if (id.includes('motorway') || id.includes('trunk') || id.includes('primary')) {
+                  layer.paint = { ...layer.paint, 'line-color': id.includes('casing') ? '#d97706' : '#fde047' };
+                } else if (id.includes('secondary') || id.includes('tertiary') || id.includes('minor') || id.includes('street')) {
+                  layer.paint = { ...layer.paint, 'line-color': id.includes('casing') ? '#cbd5e1' : '#ffffff' };
+                }
+              }
+
+              // 5. Colorful Philippine Town Roofs (terracotta, teal, gold, cream) instead of dark gray/black!
+              if (srcLayer === 'building') {
+                if (layer.type === 'fill-extrusion') {
+                  // Flatten dark 3D gray blocks into clean 2D colorful roofs
+                  layer.type = 'fill';
+                  layer.paint = {
+                    'fill-color': [
+                      'match',
+                      ['%', ['coalesce', ['id'], 1], 5],
+                      0, '#e76f51',
+                      1, '#2a9d8f',
+                      2, '#e9c46a',
+                      3, '#f4a261',
+                      '#cbd5e1'
+                    ],
+                    'fill-outline-color': '#64748b'
+                  };
+                } else if (layer.type === 'fill') {
+                  layer.paint = {
+                    ...layer.paint,
+                    'fill-color': [
+                      'match',
+                      ['%', ['coalesce', ['id'], 1], 5],
+                      0, '#e76f51',
+                      1, '#2a9d8f',
+                      2, '#e9c46a',
+                      3, '#f4a261',
+                      '#cbd5e1'
+                    ],
+                    'fill-outline-color': '#64748b',
+                    'fill-opacity': 0.92
+                  };
+                }
+              }
+
+              // 6. Hide cluttered raw OSM POI symbols/text so our clean Game Labels & Signboards shine (keep street & barangay names!)
+              if (srcLayer === 'poi' && layer.type === 'symbol') {
+                layer.layout = { ...layer.layout, 'visibility': 'none' };
+              }
+
+              return layer;
+            });
+          }
+
           return styleJson;
         } catch (e) {}
       }
