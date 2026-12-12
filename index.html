@@ -328,7 +328,7 @@
       <!-- Auth Card -->
       <div class="w-full komiks-card rounded-3xl p-6 text-center">
         <p class="text-xs sm:text-sm font-semibold text-zinc-600 leading-relaxed">
-          Mabuhay! Build your Negosyo empire, ride the Laguna roads, and run for Barangay Captain—with your progress saved to your email.
+          Mabuhay! Piliin ang iyong probinsya sa Luzon, magtayo ng Negosyo empire, at tumakbo bilang Kapitan—naka-save sa iyong email!
         </p>
 
         <!-- STATE A: SIGNED OUT (Email + Character Name Form) -->
@@ -345,11 +345,11 @@
           </div>
           <button type="submit" id="login-submit-btn"
             class="komiks-btn mt-2 w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-display font-bold text-base py-3 rounded-2xl cursor-pointer">
-            Sign In & Play
+            Register / Sign In
           </button>
           <button type="button" onclick="playAsGuest()"
             class="mt-1 text-xs font-extrabold text-zinc-500 hover:text-zinc-900 underline cursor-pointer text-center">
-            Play as Guest (No Email)
+            Play as Guest (Choose Luzon Hometown)
           </button>
         </form>
 
@@ -361,6 +361,9 @@
           <div id="auth-character-preview" class="mt-1.5 text-[11.5px] font-bold text-zinc-600">
             Level 1 • Juan Dela Cruz • ₱3,500 Cash
           </div>
+          <div id="auth-hometown-badge" class="mt-1.5 inline-block bg-amber-100 border border-zinc-900 rounded-lg px-2.5 py-0.5 text-[11px] font-extrabold text-zinc-800">
+            📍 Hometown: Rizal, Laguna
+          </div>
 
           <button onclick="enterWorldFromAuth()"
             class="komiks-btn mt-4 w-full bg-amber-400 hover:bg-amber-300 text-zinc-900 font-display font-bold text-base py-3.5 rounded-2xl cursor-pointer">
@@ -369,7 +372,7 @@
 
           <div class="mt-4 flex items-center justify-between px-1 text-xs font-extrabold">
             <button type="button" onclick="openAccountSettingsModal()" class="text-zinc-800 underline hover:text-teal-700 cursor-pointer">
-              Settings
+              Settings / Lipat Bahay
             </button>
             <button type="button" onclick="handleLogout()" class="text-rose-600 underline hover:text-rose-800 cursor-pointer">
               Log out
@@ -378,8 +381,43 @@
         </div>
 
         <p class="mt-5 pt-3 border-t border-zinc-200 text-[10px] text-zinc-500 leading-normal">
-          Streets from OpenStreetMap & CARTO. Progress automatically syncs to your account whenever you travel, earn, or invest.
+          Buong Luzon Map (Ilocos hanggang Bicol) powered by OpenStreetMap & OSRM. Naka-sync ang oras sa lahat ng players.
         </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- HOMETOWN SELECTION SCREEN (Shown After Registration / New Character)     -->
+  <!-- ======================================================================= -->
+  <div id="hometown-screen" class="hidden fixed inset-0 z-50 bg-zinc-950/80 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="komiks-card rounded-3xl max-w-2xl w-full p-5 sm:p-7 pop-in my-auto">
+      <div class="flex items-center justify-between gap-2 border-b-2 border-zinc-900 pb-3">
+        <div>
+          <span class="bg-rose-600 text-white text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded border border-zinc-900">
+            STEP 2 • PILIIN ANG TIRAHAN SA LUZON
+          </span>
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-zinc-900 mt-1">
+            Saan ka nakatira sa Luzon, <span id="hometown-player-greeting" class="text-teal-700">Juan</span>?
+          </h2>
+        </div>
+        <span class="text-3xl">🗺️</span>
+      </div>
+
+      <p class="text-xs text-zinc-600 font-semibold mt-2.5">
+        Ang iyong napiling bayan ang magiging <strong>Home Base</strong> mo. Awtomatikong ilalagay ang mga tunay na Plaza, Paaralan, Palengke, at Negosyo sa iyong bayan—at maaari ka ring bumyahe sa buong Luzon!
+      </p>
+
+      <div id="hometown-grid" class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[52vh] overflow-y-auto pr-1"></div>
+
+      <div class="mt-4 pt-3 border-t-2 border-dashed border-zinc-300 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <div class="text-[11px] font-bold text-zinc-600">
+          💡 Pwede kang sumakay ng <strong>Provincial Bus / Jeep</strong> papunta sa ibang probinsya ng Luzon anumang oras!
+        </div>
+        <button id="confirm-hometown-btn" onclick="confirmSelectedHometown()"
+          class="komiks-btn w-full sm:w-auto bg-amber-400 hover:bg-amber-300 text-zinc-900 font-display font-bold text-sm px-5 py-3 rounded-xl cursor-pointer shrink-0">
+          Simulan ang Buhay Dito →
+        </button>
       </div>
     </div>
   </div>
@@ -558,11 +596,11 @@
           </button>
           <button onclick="setZoomPreset('province')" id="zoom-btn-province"
             class="zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-700 hover:bg-amber-100">
-            Laguna
+            Probinsya
           </button>
           <button onclick="setZoomPreset('philippines')" id="zoom-btn-philippines"
             class="zoom-pill px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-zinc-700 hover:bg-amber-100">
-            Luzon
+            Buong Luzon
           </button>
         </div>
 
@@ -702,11 +740,158 @@
 
   <script>
     // =========================================================================
-    // 1. UNIQUE GAME STATE: "BARANGAY HUSTLE: LAGUNA CHRONICLES"
+    // 1. UNIQUE GAME STATE: "BARANGAY HUSTLE: LUZON CHRONICLES"
     // =========================================================================
+    const LUZON_HOMETOWNS = [
+      {
+        id: 'rizal-laguna',
+        name: 'Rizal, Laguna',
+        region: 'CALABARZON (Region IV-A)',
+        icon: '🌋',
+        center: [121.3935, 14.1102],
+        specialty: 'Lanzones, Buko & Agri-Poultry',
+        desc: 'Tahimik na bayan sa paanan ng Mt. Banahaw. Malapit sa San Pablo at Nagcarlan.',
+        landmarks: {
+          plaza: [121.3935, 14.1102],
+          market: [121.3946, 14.1112],
+          school: [121.39113, 14.1114],
+          eatery: [121.3924, 14.1096],
+          farm: [121.3992, 14.1088],
+          hall: [121.3929, 14.1108],
+          alley: [121.3956, 14.1086]
+        }
+      },
+      {
+        id: 'san-pablo-laguna',
+        name: 'San Pablo City, Laguna',
+        region: 'CALABARZON (Region IV-A)',
+        icon: '🏞️',
+        center: [121.3257, 14.07003],
+        specialty: '7 Lakes Tourism & BPO/Commerce',
+        desc: 'City of Seven Lakes! Malakas ang daloy ng negosyo, jeepney terminals, at BPO gigs.',
+        landmarks: {
+          plaza: [121.3257, 14.07003],
+          market: [121.3238, 14.0685],
+          school: [121.3274, 14.0715],
+          eatery: [121.3249, 14.0708],
+          farm: [121.3315, 14.0732],
+          hall: [121.3263, 14.0692],
+          alley: [121.3229, 14.0696]
+        }
+      },
+      {
+        id: 'manila-ncr',
+        name: 'Manila (Intramuros / Quiapo)',
+        region: 'National Capital Region (NCR)',
+        icon: '🏙️',
+        center: [120.9822, 14.5945],
+        specialty: 'High-Volume Street Trade & Corporate',
+        desc: 'Kabisera ng bansa! Sobrang daming tao sa Plaza Miranda, Divisoria, at Intramuros.',
+        landmarks: {
+          plaza: [120.9822, 14.5945],
+          market: [120.9838, 14.5988],
+          school: [120.9776, 14.5918],
+          eatery: [120.9810, 14.5960],
+          farm: [120.9745, 14.5895],
+          hall: [120.9816, 14.5902],
+          alley: [120.9852, 14.5972]
+        }
+      },
+      {
+        id: 'baguio-benguet',
+        name: 'Baguio City, Benguet',
+        region: 'Cordillera (CAR)',
+        icon: '🌲',
+        center: [120.5931, 16.4122],
+        specialty: 'Highland Vegetables & Ukay-Ukay',
+        desc: 'Summer Capital ng Pilipinas! Malamig ang klima sa Burnham Park at Session Road.',
+        landmarks: {
+          plaza: [120.5931, 16.4122],
+          market: [120.5952, 16.4152],
+          school: [120.5978, 16.4105],
+          eatery: [120.5965, 16.4133],
+          farm: [120.5885, 16.4175],
+          hall: [120.5915, 16.4142],
+          alley: [120.5944, 16.4161]
+        }
+      },
+      {
+        id: 'angeles-pampanga',
+        name: 'Angeles / Clark, Pampanga',
+        region: 'Central Luzon (Region III)',
+        icon: '🍲',
+        center: [120.5887, 15.1450],
+        specialty: 'Culinary Capital & Clark Logistics',
+        desc: 'Culinary Capital ng Pilipinas! Patok ang Sisig Carinderia at Clark FreePort gigs.',
+        landmarks: {
+          plaza: [120.5887, 15.1450],
+          market: [120.5912, 15.1468],
+          school: [120.5865, 15.1432],
+          eatery: [120.5895, 15.1459],
+          farm: [120.5945, 15.1415],
+          hall: [120.5878, 15.1462],
+          alley: [120.5920, 15.1440]
+        }
+      },
+      {
+        id: 'vigan-ilocos',
+        name: 'Vigan City, Ilocos Sur',
+        region: 'Ilocos Region (Region I)',
+        icon: '🏛️',
+        center: [120.3869, 17.5747],
+        specialty: 'Empanada, Bagnet & Heritage Kalesa',
+        desc: 'Makasaysayang Calle Crisologo at Plaza Salcedo sa Hilagang Luzon.',
+        landmarks: {
+          plaza: [120.3869, 17.5747],
+          market: [120.3852, 17.5718],
+          school: [120.3892, 17.5755],
+          eatery: [120.3885, 17.5734],
+          farm: [120.3825, 17.5768],
+          hall: [120.3861, 17.5754],
+          alley: [120.3845, 17.5730]
+        }
+      },
+      {
+        id: 'naga-camsur',
+        name: 'Naga City, Camarines Sur',
+        region: 'Bicol Region (Region V)',
+        icon: '🌶️',
+        center: [123.1856, 13.6218],
+        specialty: 'Bicol Express, Pili Nuts & Trade Hub',
+        desc: 'Heart of Bicol! Masiglang komersyo sa Plaza Quezon at Centro Naga.',
+        landmarks: {
+          plaza: [123.1856, 13.6218],
+          market: [123.1835, 13.6234],
+          school: [123.1882, 13.6252],
+          eatery: [123.1848, 13.6208],
+          farm: [123.1910, 13.6185],
+          hall: [123.1868, 13.6229],
+          alley: [123.1825, 13.6215]
+        }
+      },
+      {
+        id: 'tuguegarao-cagayan',
+        name: 'Tuguegarao City, Cagayan',
+        region: 'Cagayan Valley (Region II)',
+        icon: '☀️',
+        center: [121.7270, 17.6132],
+        specialty: 'Pancit Batil Patong & Agri-Grain',
+        desc: 'Sentro ng Cagayan Valley! Sikat sa Pancit Batil Patong at malalawak na sakahan.',
+        landmarks: {
+          plaza: [121.7270, 17.6132],
+          market: [121.7292, 17.6115],
+          school: [121.7248, 17.6150],
+          eatery: [121.7281, 17.6140],
+          farm: [121.7325, 17.6165],
+          hall: [121.7262, 17.6122],
+          alley: [121.7301, 17.6128]
+        }
+      }
+    ];
+
     const CONFIG = {
-      startCoords: [121.3935, 14.1102], // Rizal Town Plaza & Municipal Hall, Rizal, Laguna
-      homeCoords: [121.3945, 14.1095],  // East Poblacion Home Base
+      startCoords: [121.3935, 14.1102],
+      homeCoords: [121.3945, 14.1095],
       jeepneyMinFare: 13,
       trikeSpecialBase: 25,
       // Global synchronized world epoch (Jan 1, 2026 00:00:00 UTC) -> 1 real sec = 1 game min
@@ -734,6 +919,8 @@
     const state = {
       email: '',
       isGuest: false,
+      hometownId: 'rizal-laguna',
+      hasChosenHometown: false,
       name: 'Juan Dela Cruz',
       level: 1,
       xp: 0,
@@ -763,367 +950,380 @@
     };
 
     // =========================================================================
-    // 2. REAL-WORLD LAGUNA LOCATIONS + PURCHASABLE NEGOSYO BUSINESSES
+    // 2. DYNAMIC LUZON TOWN POIs + INTER-PROVINCE BUS HUBS
     // =========================================================================
-    const POIS = [
-      {
-        id: 'town-plaza',
-        shortName: 'Rizal Plaza',
-        name: 'RIZAL TOWN PLAZA & MUNICIPIO',
-        icon: '🏛️',
-        coords: [121.3935, 14.1102], // Real Rizal Municipal Hall & Plaza (14.1102°N, 121.3935°E)
-        desc: 'Tapat ng Rizal Municipal Hall at St. Michael Parish. Dito nagtitipon ang mga botante at mga naghahanap ng raket.',
-        negosyo: {
-          id: 'fishball-cart',
-          name: 'Kwek-Kwek & Palamig Cart',
-          cost: 2200,
-          hourlyIncome: 190
-        },
-        actions: [
-          {
-            icon: '🎤',
-            label: 'Makisalamuha at Mag-Speech sa Plaza',
-            sub: 'Free • 30m • -10 Lakas • +3 Bayanihan & +4 Boto',
-            energyCost: 10,
-            timeMins: 30,
-            run: () => {
-              state.stats.bayanihan += 3;
-              state.votes += 4;
-              gainXP(20);
-              showToast('🎤 Nagustuhan ng mga tao ang iyong plataporma! (+3 Bayanihan, +4 Boto)', 'success');
-            }
-          },
-          {
-            icon: '🍢',
-            label: 'Magtinda ng Street Merienda',
-            sub: '+₱280+ Cash • 45m • -14 Lakas',
-            energyCost: 14,
-            timeMins: 45,
-            run: () => {
-              const earn = 280 + state.stats.diskarte * 6;
-              state.cash += earn;
-              gainXP(25);
-              showToast(`🍢 Ubos ang paninda! Kumita ng ₱${earn}!`, 'success');
-            }
-          }
-        ]
-      },
-      {
-        id: 'palengke',
-        shortName: 'Rizal Palengke',
-        name: 'RIZAL PUBLIC MARKET (POBLACION)',
-        icon: '🧺',
-        coords: [121.3946, 14.1112], // Real Poblacion Market area along town center
-        desc: 'Bagsakan ng sariwang gulay at prutas mula sa paanan ng Mt. Banahaw.',
-        negosyo: {
-          id: 'gulay-stall',
-          name: 'Bagsakan Gulay & Buko Stall',
-          cost: 4500,
-          hourlyIncome: 380
-        },
-        actions: [
-          {
-            icon: '📦',
-            label: 'Mag-Kargador at Mag-Ayos ng Paninda',
-            sub: '+₱390+ Cash • 60m • -18 Lakas • +2 Sipag',
-            energyCost: 18,
-            timeMins: 60,
-            run: () => {
-              const pay = 390 + state.stats.sipag * 8;
-              state.cash += pay;
-              state.stats.sipag += 2;
-              gainXP(30);
-              showToast(`📦 Tapos na ang shift sa palengke! (+₱${pay}, +2 Sipag)`, 'success');
-            }
-          },
-          {
-            icon: '🥥',
-            label: 'Uminom ng Malamig na Buko Juice',
-            sub: '-₱40 Cash • +22 Lakas',
-            energyCost: 0,
-            timeMins: 10,
-            run: () => {
-              if (state.cash < 40) { showToast('Kulang ang cash (₱40).', 'error'); return false; }
-              state.cash -= 40;
-              state.energy = Math.min(state.maxEnergy, state.energy + 22);
-              showToast('🥥 Presko! Nabawi ang +22 Lakas.', 'success');
-            }
-          }
-        ]
-      },
-      {
-        id: 'tapsilogan',
-        shortName: '24/7 Tapsilogan',
-        name: 'SAN PABLO–RIZAL RD TAPSILOGAN',
-        icon: '🍳',
-        coords: [121.3924, 14.1096], // Along San Pablo - Rizal - Nagcarlan National Road
-        desc: 'Paboritong kainan sa kahabaan ng San Pablo–Rizal Road ng mga jeepney at tricycle driver.',
-        negosyo: {
-          id: 'tapsi-franchise',
-          name: 'Silog & Barako Carinderia',
-          cost: 7500,
-          hourlyIncome: 640
-        },
-        actions: [
-          {
-            icon: '🍛',
-            label: 'Kumain ng Super Tapsilog + Kape',
-            sub: '-₱90 Cash • 15m • +50 Lakas',
-            energyCost: 0,
-            timeMins: 15,
-            run: () => {
-              if (state.cash < 90) { showToast('Kailangan ng ₱90 Cash.', 'error'); return false; }
-              state.cash -= 90;
-              state.energy = Math.min(state.maxEnergy, state.energy + 50);
-              showToast('🍛 Busog lusog! (+50 Lakas)', 'success');
-            }
-          }
-        ]
-      },
-      {
-        id: 'poultry-farm',
-        shortName: 'Banahaw Farm',
-        name: 'BRGY. TUY POULTRY & AGRI FARM',
-        icon: '🐓',
-        coords: [121.3992, 14.1088], // Real agricultural zone in Brgy. Tuy, Rizal, Laguna
-        desc: 'Malawak na farm sa gitna ng bukirin ng Barangay Tuy. Mataas ang kita para sa masisipag.',
-        negosyo: {
-          id: 'egg-farm',
-          name: 'Free-Range Egg & Poultry Coop',
-          cost: 11000,
-          hourlyIncome: 950
-        },
-        actions: [
-          {
-            icon: '🥚',
-            label: 'Mag-Harvest ng Itlog at Magpakain',
-            sub: '+₱480+ Cash • 60m • -20 Lakas • +2 Sipag',
-            energyCost: 20,
-            timeMins: 60,
-            run: () => {
-              const pay = 480 + state.stats.sipag * 10;
-              state.cash += pay;
-              state.stats.sipag += 2;
-              gainXP(35);
-              showToast(`🥚 Magandang ani! (+₱${pay}, +2 Sipag)`, 'success');
-            }
-          }
-        ]
-      },
-      {
-        id: 'high-school',
-        shortName: 'Rizal Elem School',
-        name: 'RIZAL ELEMENTARY SCHOOL (PAARALAN)',
-        icon: '🎓',
-        coords: [121.39113, 14.1114], // Exact OpenStreetMap school compound (14.1114°N, 121.39113°E)
-        desc: 'Tunay na compound ng Rizal Elementary School. Mag-aral ng bookkeeping at negosyo management para tumaas ang Diskarte.',
-        actions: [
-          {
-            icon: '📘',
-            label: 'Evening Business & Diskarte Workshop',
-            sub: '-₱60 Cash • 60m • -12 Lakas • +3 Diskarte',
-            energyCost: 12,
-            timeMins: 60,
-            run: () => {
-              if (state.cash < 60) { showToast('Kailangan ng ₱60 Cash.', 'error'); return false; }
-              state.cash -= 60;
-              state.stats.diskarte += 3;
-              gainXP(30);
-              showToast('🎓 Lumawak ang kaalaman sa negosyo! (+3 Diskarte)', 'success');
-            }
-          }
-        ]
-      },
-      {
-        id: 'barangay-hall',
-        shortName: 'Barangay Hall',
-        name: 'WEST POBLACION BARANGAY HALL',
-        icon: '🇵🇭',
-        coords: [121.3929, 14.1108], // West Poblacion government & tanod outpost
-        desc: 'Dito nagpaparehistro ng kandidatura sa halalan at nag-aayos ng Barangay Clearance.',
-        actions: [
-          {
-            icon: '🗳️',
-            label: 'Mag-File ng Candidacy (Kapitan)',
-            sub: 'Kailangan: 25 Bayanihan at ₱500',
-            energyCost: 5,
-            timeMins: 20,
-            run: () => {
-              if (state.registeredCandidate) {
-                openModal('politics');
-                return false;
-              }
-              if (state.stats.bayanihan < 25 || state.cash < 500) {
-                showToast('Kailangan ng 25 Bayanihan at ₱500 Cash para tumakbo.', 'error');
-                return false;
-              }
-              state.cash -= 500;
-              state.registeredCandidate = true;
-              state.votes += 18;
-              gainXP(60);
-              showToast('🇵🇭 Opisyal na Kandidato ka na! (+18 Boto)', 'success');
-              openModal('politics');
-            }
-          },
-          {
-            icon: '🤝',
-            label: 'Bayanihan Clean-Up & Relief Drive',
-            sub: 'Free • 45m • -14 Lakas • +4 Bayanihan & -15% Heat',
-            energyCost: 14,
-            timeMins: 45,
-            run: () => {
-              state.stats.bayanihan += 4;
-              state.votes += 3;
-              state.stats.heat = Math.max(0, state.stats.heat - 15);
-              gainXP(25);
-              showToast('🤝 Pinuri ka ng mga tanod! (+4 Bayanihan, nabawasan ang Heat)', 'success');
-            }
-          }
-        ]
-      },
-      {
-        id: 'eskinita-den',
-        shortName: 'Eskinita',
-        name: 'PAULE 1 BACK-ALLEY COLOR GAME',
-        icon: '🎲',
-        danger: true,
-        coords: [121.3956, 14.1086], // Residential side street in Paule 1
-        desc: 'Mabilisang pera sa sugal at underground deliveries sa looban ng Paule 1, pero tumataas ang Barangay Heat!',
-        actions: [
-          {
-            icon: '⚡',
-            label: 'High-Stakes Color Game & Courier',
-            sub: '+₱1,100 Cash • 40m • -18 Lakas • +25% Heat',
-            energyCost: 18,
-            timeMins: 40,
-            run: () => {
-              state.cash += 1100;
-              state.stats.heat = Math.min(100, state.stats.heat + 25);
-              if (state.stats.heat >= 75) {
-                const fine = 600;
-                state.cash = Math.max(0, state.cash - fine);
-                state.stats.heat = 20;
-                showToast(`🚨 Nahuli sa checkpoint ng Tanod! Nagmulta ng ₱${fine}.`, 'error');
-              } else {
-                showToast('🎲 Panalo sa mabilisang raket! (+₱1,100 Cash, +25% Heat)', 'info');
-              }
-            }
-          }
-        ]
-      },
-      {
-        id: 'san-pablo-center',
-        shortName: 'San Pablo City',
-        name: 'SAN PABLO CITY PLAZA (7 LAKES)',
-        icon: '🏙️',
-        coords: [121.3257, 14.07003], // Real San Pablo City Plaza (14.07003°N, 121.3257°E)
-        desc: 'Sentro ng kalakalan sa San Pablo City Plaza. Malaki ang kita sa BPO/Tech gigs at E-Trike Fleet negosyo!',
-        negosyo: {
-          id: 'etrike-fleet',
-          name: 'San Pablo–Rizal E-Trike Fleet',
-          cost: 18000,
-          hourlyIncome: 1650
-        },
-        actions: [
-          {
-            icon: '💻',
-            label: 'Freelance Digital & BPO Sprint',
-            sub: '+₱920+ Cash • 60m • -18 Lakas • Requires 18 Diskarte',
-            energyCost: 18,
-            timeMins: 60,
-            run: () => {
-              if (state.stats.diskarte < 18) {
-                showToast('Kailangan ng at least 18 Diskarte.', 'error');
-                return false;
-              }
-              const pay = 920 + state.stats.diskarte * 12;
-              state.cash += pay;
-              gainXP(45);
-              showToast(`💻 Natapos ang freelance project sa San Pablo! (+₱${pay})`, 'success');
-            }
-          }
-        ]
-      }
-    ];
+    let POIS = [];
 
-    // =========================================================================
-    // 3. LOCAL CHARACTERS / NPCs (Placed on Real Streets & Landmarks)
-    // =========================================================================
+    function getHometownObj(id) {
+      return LUZON_HOMETOWNS.find(h => h.id === id) || LUZON_HOMETOWNS[0];
+    }
+
+    function buildLuzonWorldForHometown(hometownId, resetPlayerPos = false) {
+      const town = getHometownObj(hometownId);
+      state.hometownId = town.id;
+      CONFIG.startCoords = [...town.landmarks.plaza];
+      CONFIG.homeCoords = [...town.landmarks.hall];
+
+      if (resetPlayerPos) {
+        state.playerCoords = [...town.landmarks.plaza];
+      }
+
+      // 1. Local town landmarks tailored to the player's chosen Luzon hometown
+      const localPois = [
+        {
+          id: 'town-plaza',
+          shortName: `${town.name.split(',')[0]} Plaza`,
+          name: `${town.name.toUpperCase()} TOWN PLAZA`,
+          icon: '🏛️',
+          coords: [...town.landmarks.plaza],
+          desc: `Sentro ng ${town.name} (${town.region}). Dito nagtitipon ang mga botante at street vendors.`,
+          negosyo: {
+            id: 'fishball-cart',
+            name: `${town.name.split(',')[0]} Street Food & Palamig Cart`,
+            cost: 2200,
+            hourlyIncome: 190
+          },
+          actions: [
+            {
+              icon: '🎤',
+              label: 'Makisalamuha at Mag-Speech sa Plaza',
+              sub: 'Free • 30m • -10 Lakas • +3 Bayanihan & +4 Boto',
+              energyCost: 10,
+              timeMins: 30,
+              run: () => {
+                state.stats.bayanihan += 3;
+                state.votes += 4;
+                gainXP(20);
+                showToast(`🎤 Nagustuhan ng mga taga-${town.name.split(',')[0]} ang iyong plataporma! (+3 Bayanihan, +4 Boto)`, 'success');
+              }
+            },
+            {
+              icon: '🍢',
+              label: 'Magtinda ng Local Merienda',
+              sub: '+₱280+ Cash • 45m • -14 Lakas',
+              energyCost: 14,
+              timeMins: 45,
+              run: () => {
+                const earn = 280 + state.stats.diskarte * 6;
+                state.cash += earn;
+                gainXP(25);
+                showToast(`🍢 Ubos ang paninda sa plaza! Kumita ng ₱${earn}!`, 'success');
+              }
+            }
+          ]
+        },
+        {
+          id: 'palengke',
+          shortName: 'Public Market',
+          name: `${town.name.split(',')[0].toUpperCase()} PUBLIC MARKET (PALENGKE)`,
+          icon: '🧺',
+          coords: [...town.landmarks.market],
+          desc: `Pangunahing bagsakan ng produkto sa ${town.name} (${town.specialty}).`,
+          negosyo: {
+            id: 'gulay-stall',
+            name: `${town.specialty.split('&')[0].trim()} Stall`,
+            cost: 4500,
+            hourlyIncome: 380
+          },
+          actions: [
+            {
+              icon: '📦',
+              label: 'Mag-Kargador at Mag-Ayos ng Paninda',
+              sub: '+₱390+ Cash • 60m • -18 Lakas • +2 Sipag',
+              energyCost: 18,
+              timeMins: 60,
+              run: () => {
+                const pay = 390 + state.stats.sipag * 8;
+                state.cash += pay;
+                state.stats.sipag += 2;
+                gainXP(30);
+                showToast(`📦 Tapos na ang shift sa palengke! (+₱${pay}, +2 Sipag)`, 'success');
+              }
+            },
+            {
+              icon: '🥥',
+              label: 'Uminom ng Palamig / Buko Juice',
+              sub: '-₱40 Cash • +22 Lakas',
+              energyCost: 0,
+              timeMins: 10,
+              run: () => {
+                if (state.cash < 40) { showToast('Kulang ang cash (₱40).', 'error'); return false; }
+                state.cash -= 40;
+                state.energy = Math.min(state.maxEnergy, state.energy + 22);
+                showToast('🥥 Presko! Nabawi ang +22 Lakas.', 'success');
+              }
+            }
+          ]
+        },
+        {
+          id: 'tapsilogan',
+          shortName: '24/7 Kainan',
+          name: `${town.name.split(',')[0].toUpperCase()} 24/7 CARINDERIA & TAPSILOGAN`,
+          icon: '🍳',
+          coords: [...town.landmarks.eatery],
+          desc: `Paboritong kainan ng mga biyahero at jeepney drivers sa ${town.name}.`,
+          negosyo: {
+            id: 'tapsi-franchise',
+            name: `${town.name.split(',')[0]} Silog & Barako Diner`,
+            cost: 7500,
+            hourlyIncome: 640
+          },
+          actions: [
+            {
+              icon: '🍛',
+              label: 'Kumain ng Super Silog + Kapeng Barako',
+              sub: '-₱90 Cash • 15m • +50 Lakas',
+              energyCost: 0,
+              timeMins: 15,
+              run: () => {
+                if (state.cash < 90) { showToast('Kailangan ng ₱90 Cash.', 'error'); return false; }
+                state.cash -= 90;
+                state.energy = Math.min(state.maxEnergy, state.energy + 50);
+                showToast('🍛 Busog lusog! (+50 Lakas)', 'success');
+              }
+            }
+          ]
+        },
+        {
+          id: 'poultry-farm',
+          shortName: 'Agri & Coop',
+          name: `${town.name.split(',')[0].toUpperCase()} AGRI-FARM & COOPERATIVE`,
+          icon: '🐓',
+          coords: [...town.landmarks.farm],
+          desc: `Sakahan at kooperatiba sa labas ng kabayanan ng ${town.name}.`,
+          negosyo: {
+            id: 'egg-farm',
+            name: 'High-Yield Agri & Poultry Coop',
+            cost: 11000,
+            hourlyIncome: 950
+          },
+          actions: [
+            {
+              icon: '🥚',
+              label: 'Mag-Harvest at Mag-Deliver ng Ani',
+              sub: '+₱480+ Cash • 60m • -20 Lakas • +2 Sipag',
+              energyCost: 20,
+              timeMins: 60,
+              run: () => {
+                const pay = 480 + state.stats.sipag * 10;
+                state.cash += pay;
+                state.stats.sipag += 2;
+                gainXP(35);
+                showToast(`🥚 Magandang ani! (+₱${pay}, +2 Sipag)`, 'success');
+              }
+            }
+          ]
+        },
+        {
+          id: 'high-school',
+          shortName: 'Paaralan',
+          name: `${town.name.split(',')[0].toUpperCase()} COMMUNITY SCHOOL & TESDA`,
+          icon: '🎓',
+          coords: [...town.landmarks.school],
+          desc: `Paaralan at training center sa ${town.name}. Mag-aral para tumaas ang Diskarte.`,
+          actions: [
+            {
+              icon: '📘',
+              label: 'Evening Business & Diskarte Workshop',
+              sub: '-₱60 Cash • 60m • -12 Lakas • +3 Diskarte',
+              energyCost: 12,
+              timeMins: 60,
+              run: () => {
+                if (state.cash < 60) { showToast('Kailangan ng ₱60 Cash.', 'error'); return false; }
+                state.cash -= 60;
+                state.stats.diskarte += 3;
+                gainXP(30);
+                showToast('🎓 Lumawak ang kaalaman sa negosyo! (+3 Diskarte)', 'success');
+              }
+            }
+          ]
+        },
+        {
+          id: 'barangay-hall',
+          shortName: 'Barangay Hall',
+          name: `${town.name.split(',')[0].toUpperCase()} BARANGAY / CITY HALL`,
+          icon: '🇵🇭',
+          coords: [...town.landmarks.hall],
+          desc: `Sentro ng pamahalaang lokal sa ${town.name}. Dito nagpa-file ng kandidatura.`,
+          actions: [
+            {
+              icon: '🗳️',
+              label: 'Mag-File ng Candidacy (Kapitan)',
+              sub: 'Kailangan: 25 Bayanihan at ₱500',
+              energyCost: 5,
+              timeMins: 20,
+              run: () => {
+                if (state.registeredCandidate) { openModal('politics'); return false; }
+                if (state.stats.bayanihan < 25 || state.cash < 500) {
+                  showToast('Kailangan ng 25 Bayanihan at ₱500 Cash para tumakbo.', 'error');
+                  return false;
+                }
+                state.cash -= 500;
+                state.registeredCandidate = true;
+                state.votes += 18;
+                gainXP(60);
+                showToast('🇵🇭 Opisyal na Kandidato ka na! (+18 Boto)', 'success');
+                openModal('politics');
+              }
+            },
+            {
+              icon: '🤝',
+              label: 'Bayanihan Clean-Up & Relief Drive',
+              sub: 'Free • 45m • -14 Lakas • +4 Bayanihan & -15% Heat',
+              energyCost: 14,
+              timeMins: 45,
+              run: () => {
+                state.stats.bayanihan += 4;
+                state.votes += 3;
+                state.stats.heat = Math.max(0, state.stats.heat - 15);
+                gainXP(25);
+                showToast('🤝 Pinuri ka ng mga tanod! (+4 Bayanihan, nabawasan ang Heat)', 'success');
+              }
+            }
+          ]
+        },
+        {
+          id: 'eskinita-den',
+          shortName: 'Eskinita',
+          name: `${town.name.split(',')[0].toUpperCase()} BACK-ALLEY COLOR GAME`,
+          icon: '🎲',
+          danger: true,
+          coords: [...town.landmarks.alley],
+          desc: 'Mabilisang pera sa sugal at underground deliveries sa looban, pero tumataas ang Heat!',
+          actions: [
+            {
+              icon: '⚡',
+              label: 'High-Stakes Color Game & Courier',
+              sub: '+₱1,100 Cash • 40m • -18 Lakas • +25% Heat',
+              energyCost: 18,
+              timeMins: 40,
+              run: () => {
+                state.cash += 1100;
+                state.stats.heat = Math.min(100, state.stats.heat + 25);
+                if (state.stats.heat >= 75) {
+                  const fine = 600;
+                  state.cash = Math.max(0, state.cash - fine);
+                  state.stats.heat = 20;
+                  showToast(`🚨 Nahuli sa checkpoint ng Tanod! Nagmulta ng ₱${fine}.`, 'error');
+                } else {
+                  showToast('🎲 Panalo sa mabilisang raket! (+₱1,100 Cash, +25% Heat)', 'info');
+                }
+              }
+            }
+          ]
+        }
+      ];
+
+      // 2. Provincial Bus Hubs across ALL major Luzon regions so players can travel anywhere in Luzon!
+      const luzonHubPois = LUZON_HOMETOWNS
+        .filter(h => h.id !== town.id)
+        .map(h => ({
+          id: `luzon-hub-${h.id}`,
+          shortName: h.name.split(',')[0],
+          name: `${h.name.toUpperCase()} (LUZON HUB)`,
+          icon: h.icon,
+          coords: [...h.center],
+          desc: `${h.region} • ${h.desc} Specialty: ${h.specialty}.`,
+          negosyo: {
+            id: `franchise-${h.id}`,
+            name: `${h.name.split(',')[0]} Provincial Transport & Trade Hub`,
+            cost: 16500,
+            hourlyIncome: 1550
+          },
+          actions: [
+            {
+              icon: '💻',
+              label: `Regional Trade & BPO Gig (${h.name.split(',')[0]})`,
+              sub: '+₱950+ Cash • 60m • -18 Lakas • Requires 16 Diskarte',
+              energyCost: 18,
+              timeMins: 60,
+              run: () => {
+                if (state.stats.diskarte < 16) {
+                  showToast('Kailangan ng at least 16 Diskarte para sa regional trade.', 'error');
+                  return false;
+                }
+                const pay = 950 + state.stats.diskarte * 12;
+                state.cash += pay;
+                gainXP(45);
+                showToast(`💼 Kumita ng ₱${pay} sa ${h.name}!`, 'success');
+              }
+            },
+            {
+              icon: '🏠',
+              label: `Lumipat ng Tirahan Dito (${h.name})`,
+              sub: 'Gawing bagong Home Base ang bayang ito',
+              energyCost: 0,
+              timeMins: 15,
+              run: () => {
+                relocateHometown(h.id);
+                return false;
+              }
+            }
+          ]
+        }));
+
+      POIS = [...localPois, ...luzonHubPois];
+
+      // Reposition NPCs around the active hometown
+      NPCS[0].coords = [town.landmarks.plaza[0] - 0.0004, town.landmarks.plaza[1] - 0.0006];
+      NPCS[1].coords = [town.landmarks.market[0] + 0.0003, town.landmarks.market[1] - 0.0003];
+      NPCS[2].coords = [town.landmarks.hall[0] + 0.0004, town.landmarks.hall[1] + 0.0003];
+    }
+
     const NPCS = [
       {
         id: 'kuya-jun',
         name: 'Kuya Jun',
-        role: 'Jeepney & TODA Barker',
+        role: 'Jeepney Barker & Street Mentor',
         emoji: '🧢',
         bg: '#fde047',
-        baseCoords: [121.3932, 14.1095], // Highway jeepney stop
-        coords: [121.3932, 14.1095],
-        quote: '"Bossing! Pag umuulan sa Laguna, nagmamahal ang pamasahe—pero mas mataas din ang kita ng E-Trike at Tapsilogan!"'
+        coords: [121.3931, 14.1096],
+        quote: '“Bossing! Kapag umuulan, tumataas ang pamasahe sa jeep, pero mas malakas ang kita sa Tapsilogan at Palengke!”',
+        giftEnergy: 10
       },
       {
         id: 'aling-nena',
         name: 'Aling Nena',
-        role: 'Carinderia Queen',
+        role: 'Palengke Coop Treasurer',
         emoji: '👩🏽‍🍳',
-        bg: '#fda4af',
-        baseCoords: [121.3948, 14.1110], // Near Rizal Public Market
-        coords: [121.3948, 14.1110],
-        giftEnergy: 20,
-        quote: '"Oh eto, mainit na lugaw at itlog! Libre na sa\'yo, basta pag naging Kapitan ka ayusin mo ang ilaw sa kanto ha!"'
+        bg: '#fbcfe8',
+        coords: [121.3949, 14.1109],
+        quote: '“Huwag mong ubusin sa bulsa ang pera mo—ipuhunan mo sa sariling Negosyo para kumita ka kahit naglalakad ka!”'
       },
       {
         id: 'kap-berto',
         name: 'Kap Berto',
-        role: 'Incumbent Captain',
+        role: 'Incumbent Barangay Captain',
         emoji: '🕶️',
-        bg: '#99f6e4',
-        baseCoords: [121.3937, 14.1105], // In front of Rizal Municipal Hall / Plaza
-        coords: [121.3937, 14.1105],
-        quote: '"Magtayo ka ng sarili mong Negosyo sa bayan para makita ng mga botante na kaya mong paunlarin ang barangay!"'
+        bg: '#a5f3fc',
+        coords: [121.3933, 14.1111],
+        quote: '“Gusto mong tumakbo sa Halalan? Mag-ipon ka ng 25 Bayanihan at mag-speech sa Plaza para makuha ang loob ng mga botante.”'
       }
     ];
 
-    // =========================================================================
-    // 4. MAP INITIALIZATION & REAL-TIME OSM OVERPASS LANDMARK SYNC
-    // =========================================================================
-    let map;
-    let playerMarker;
-    let routePolyline;
+    let map = null;
+    let playerMarker = null;
+    let routePolyline = null;
     const poiMarkers = {};
     const npcMarkers = {};
 
-    function toLatLng(lngLat) {
-      return [lngLat[1], lngLat[0]];
+    function toLatLng(coords) {
+      return [coords[1], coords[0]];
     }
 
-    function initMap() {
-      map = L.map('map', {
-        center: toLatLng(CONFIG.startCoords),
-        zoom: 16,
-        zoomControl: false,
-        attributionControl: true
-      });
-
-      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap contributors',
-        maxZoom: 19
-      }).addTo(map);
-
-      routePolyline = L.polyline([], {
-        color: '#e11d48',
-        weight: 5,
-        dashArray: '10, 8',
-        opacity: 0.95
-      }).addTo(map);
+    function refreshAllMapMarkers() {
+      if (!map) return;
+      Object.values(poiMarkers).forEach(m => m.remove());
+      Object.keys(poiMarkers).forEach(k => delete poiMarkers[k]);
+      Object.values(npcMarkers).forEach(m => m.remove());
+      Object.keys(npcMarkers).forEach(k => delete npcMarkers[k]);
 
       renderPOIMarkers();
       renderNPCMarkers();
-      renderPlayerMarker();
+      if (playerMarker) {
+        playerMarker.setLatLng(toLatLng(state.playerCoords));
+      }
       selectPOI('town-plaza', false);
-      syncSharedWorldClock(true);
-      startGlobalWorldTicker();
-      updateHUD();
-      refreshAuthScreenUI();
       snapRealWorldLandmarksFromOSM();
     }
 
@@ -1174,15 +1374,56 @@
       const w = WEATHERS[state.weatherIndex];
       document.getElementById('weather-icon').textContent = w.icon;
       document.getElementById('weather-label').textContent = w.label;
-      document.getElementById('date-label').textContent = `Day ${state.day} • ${state.email ? state.email : 'Guest'}`;
     }
 
-    // Automatically aligns Schools, Town Halls, Markets & Churches with exact OpenStreetMap buildings
+    function initMap() {
+      buildLuzonWorldForHometown(state.hometownId, true);
+
+      // Restrict map bounds loosely to the Luzon Island archipelago so players can explore all of Luzon
+      const luzonBounds = L.latLngBounds([12.4, 119.3], [18.8, 124.6]);
+
+      map = L.map('map', {
+        center: toLatLng(CONFIG.startCoords),
+        zoom: 16,
+        minZoom: 7,
+        maxBounds: luzonBounds,
+        maxBoundsViscosity: 0.7,
+        zoomControl: false,
+        attributionControl: true
+      });
+
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+
+      routePolyline = L.polyline([], {
+        color: '#e11d48',
+        weight: 5,
+        dashArray: '10, 8',
+        opacity: 0.9
+      }).addTo(map);
+
+      renderPOIMarkers();
+      renderNPCMarkers();
+      renderPlayerMarker();
+      selectPOI('town-plaza', false);
+      syncSharedWorldClock(true);
+      updateHUD();
+      startGlobalWorldTicker();
+      snapRealWorldLandmarksFromOSM();
+    }
+
+    // Automatically aligns Schools, Town Halls, Markets & Churches with exact OpenStreetMap buildings in the player's chosen Luzon town
     async function snapRealWorldLandmarksFromOSM() {
       try {
+        const town = getHometownObj(state.hometownId);
+        const [lng, lat] = town.center;
+        const pad = 0.009;
+        const bbox = `${(lat - pad).toFixed(4)},${(lng - pad).toFixed(4)},${(lat + pad).toFixed(4)},${(lng + pad).toFixed(4)}`;
         const query = `[out:json][timeout:10];(
-          node["amenity"~"school|townhall|marketplace|place_of_worship"](14.104,121.386,14.118,121.404);
-          way["amenity"~"school|townhall|marketplace|place_of_worship"](14.104,121.386,14.118,121.404);
+          node["amenity"~"school|townhall|marketplace"](${bbox});
+          way["amenity"~"school|townhall|marketplace"](${bbox});
         );out center;`;
         const res = await fetch('https://overpass-api.de/api/interpreter', {
           method: 'POST',
@@ -1194,9 +1435,9 @@
         const findRealBuilding = (amenityType) => {
           const match = data.elements.find(el => el.tags && el.tags.amenity === amenityType && (el.center || (el.lat && el.lon)));
           if (!match) return null;
-          const lat = match.center ? match.center.lat : match.lat;
-          const lon = match.center ? match.center.lon : match.lon;
-          return { coords: [lon, lat], name: match.tags.name || null };
+          const bLat = match.center ? match.center.lat : match.lat;
+          const bLon = match.center ? match.center.lon : match.lon;
+          return { coords: [bLon, bLat], name: match.tags.name || null };
         };
 
         const realSchool = findRealBuilding('school');
@@ -1240,11 +1481,79 @@
     }
 
     // =========================================================================
-    // 4B. EMAIL ACCOUNT LOGIN, SAVE & LOGOUT SYSTEM
+    // 4B. EMAIL ACCOUNT LOGIN, HOMETOWN REGISTRATION & LOGOUT SYSTEM
     // =========================================================================
+    let pendingHometownId = 'rizal-laguna';
+
+    function renderHometownCards() {
+      const grid = document.getElementById('hometown-grid');
+      if (!grid) return;
+      grid.innerHTML = LUZON_HOMETOWNS.map(h => {
+        const selected = pendingHometownId === h.id;
+        return `
+          <button type="button" onclick="selectPendingHometown('${h.id}')"
+            class="komiks-btn text-left p-3 rounded-2xl transition cursor-pointer ${selected ? 'bg-amber-300 ring-2 ring-zinc-900' : 'bg-white hover:bg-amber-50'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display font-bold text-sm text-zinc-900">${h.icon} ${h.name}</span>
+              ${selected ? '<span class="bg-zinc-900 text-amber-300 text-[10px] font-extrabold px-2 py-0.5 rounded">NAPILI ✓</span>' : ''}
+            </div>
+            <div class="text-[10.5px] font-extrabold text-teal-700 mt-0.5">${h.region}</div>
+            <p class="text-[11px] text-zinc-600 font-medium mt-1 leading-snug">${h.desc}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectPendingHometown(id) {
+      pendingHometownId = id;
+      renderHometownCards();
+    }
+
+    function openHometownSelectionScreen() {
+      pendingHometownId = state.hometownId || 'rizal-laguna';
+      document.getElementById('hometown-player-greeting').textContent = state.name;
+      renderHometownCards();
+      document.getElementById('auth-screen').classList.add('hidden');
+      document.getElementById('hometown-screen').classList.remove('hidden');
+    }
+
+    async function confirmSelectedHometown() {
+      state.hasChosenHometown = true;
+      buildLuzonWorldForHometown(pendingHometownId, true);
+      refreshAllMapMarkers();
+      updateHUD();
+      refreshAuthScreenUI();
+      document.getElementById('hometown-screen').classList.add('hidden');
+
+      if (state.email && !state.isGuest && typeof window.cloudSaveProfileByEmail === 'function') {
+        await window.cloudSaveProfileByEmail(state.email, getSerializableSave());
+      }
+
+      const town = getHometownObj(state.hometownId);
+      if (map) {
+        setTimeout(() => {
+          map.invalidateSize();
+          map.flyTo(toLatLng(state.playerCoords), 16, { duration: 0.7 });
+        }, 80);
+      }
+      showToast(`🏡 Maligayang pagdating sa iyong bagong tirahan sa ${town.name}!`, 'success');
+    }
+
+    function relocateHometown(newHometownId) {
+      buildLuzonWorldForHometown(newHometownId, true);
+      refreshAllMapMarkers();
+      updateHUD();
+      triggerAutoSave();
+      const town = getHometownObj(newHometownId);
+      if (map) map.flyTo(toLatLng(state.playerCoords), 16, { duration: 0.7 });
+      showToast(`🚚 Lumipat ka na ng tirahan sa ${town.name}!`, 'success');
+    }
+
     function getSerializableSave() {
       return {
         name: state.name,
+        hometownId: state.hometownId,
+        hasChosenHometown: state.hasChosenHometown,
         level: state.level,
         xp: state.xp,
         cash: state.cash,
@@ -1265,6 +1574,8 @@
       const world = getSharedWorldTime();
       state.email = email;
       state.isGuest = false;
+      state.hometownId = data?.hometownId || 'rizal-laguna';
+      state.hasChosenHometown = Boolean(data?.hasChosenHometown);
       state.name = data?.name || fallbackName || email.split('@')[0];
       state.level = data?.level ?? 1;
       state.xp = data?.xp ?? 0;
@@ -1280,12 +1591,15 @@
       state.weatherIndex = Math.floor(world.totalGameHours / 3) % WEATHERS.length;
       state.votes = data?.votes ?? 15;
       state.registeredCandidate = data?.registeredCandidate ?? false;
-      state.playerCoords = Array.isArray(data?.playerCoords) ? data.playerCoords : [...CONFIG.startCoords];
       state.ownedNegosyoIds = Array.isArray(data?.ownedNegosyoIds) ? data.ownedNegosyoIds : [];
       state.stats = data?.stats ? { ...state.stats, ...data.stats } : { diskarte: 12, bayanihan: 15, sipag: 10, heat: 0 };
 
-      if (playerMarker) playerMarker.setLatLng(toLatLng(state.playerCoords));
-      renderPOIMarkers();
+      buildLuzonWorldForHometown(state.hometownId, !Array.isArray(data?.playerCoords));
+      if (Array.isArray(data?.playerCoords)) {
+        state.playerCoords = data.playerCoords;
+      }
+
+      refreshAllMapMarkers();
       syncSharedWorldClock(true);
       updateHUD();
       selectPOI(state.selectedPoiId, false);
@@ -1320,27 +1634,28 @@
         existing = await window.cloudLoadProfileByEmail(emailInput);
       }
 
+      btn.disabled = false;
+      btn.textContent = 'Register / Sign In';
+
       if (existing) {
         applyLoadedSave(existing, nameInput, emailInput);
-        showToast(`👋 Maligayang pagbabalik, ${state.name}! Na-load na ang save mo.`, 'success');
+        refreshAuthScreenUI();
+        if (!existing.hasChosenHometown) {
+          openHometownSelectionScreen();
+        } else {
+          showToast(`👋 Maligayang pagbabalik, ${state.name}! Na-load na ang save mo.`, 'success');
+        }
       } else {
         applyLoadedSave(null, nameInput || emailInput.split('@')[0], emailInput);
-        if (typeof window.cloudSaveProfileByEmail === 'function') {
-          await window.cloudSaveProfileByEmail(emailInput, getSerializableSave());
-        }
-        showToast(`🎉 Bagong character ginawa para sa ${emailInput}!`, 'success');
+        refreshAuthScreenUI();
+        openHometownSelectionScreen();
       }
-
-      btn.disabled = false;
-      btn.textContent = 'Sign In & Play';
-      refreshAuthScreenUI();
     }
 
     function playAsGuest() {
       applyLoadedSave(null, 'Juan Dela Cruz', '');
       state.isGuest = true;
-      enterWorldFromAuth();
-      showToast('Playing as Guest. Mag-login gamit ang email para ma-save ang character.', 'info');
+      openHometownSelectionScreen();
     }
 
     function enterWorldFromAuth() {
@@ -1377,9 +1692,12 @@
       if (state.email && !state.isGuest) {
         loggedOutForm.classList.add('hidden');
         loggedInBox.classList.remove('hidden');
+        const town = getHometownObj(state.hometownId);
         document.getElementById('auth-current-email').textContent = state.email;
         document.getElementById('auth-character-preview').textContent =
           `Level ${state.level} • ${state.name} • ₱${state.cash.toLocaleString()} Cash`;
+        document.getElementById('auth-hometown-badge').textContent =
+          `📍 Hometown: ${town.name}`;
       } else {
         loggedOutForm.classList.remove('hidden');
         loggedInBox.classList.add('hidden');
@@ -1387,7 +1705,10 @@
     }
 
     function openAccountSettingsModal() {
-      openCustomModal('⚙️ Account & Character Settings', `
+      const optionsHtml = LUZON_HOMETOWNS.map(h =>
+        `<option value="${h.id}" ${h.id === state.hometownId ? 'selected' : ''}>${h.icon} ${h.name} (${h.region})</option>`
+      ).join('');
+      openCustomModal('⚙️ Account & Luzon Hometown Settings', `
         <div class="flex flex-col gap-3">
           <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-700 text-xs font-bold text-teal-900">
             Email Account: ${state.email || 'Guest Mode'}
@@ -1396,6 +1717,13 @@
             <label class="block text-[11px] font-extrabold uppercase text-zinc-700 mb-1">Character Name</label>
             <input id="settings-char-name" type="text" value="${state.name}" maxlength="24"
               class="w-full border-2 border-zinc-900 rounded-xl px-3 py-2 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase text-zinc-700 mb-1">Luzon Home Base (Tirahan)</label>
+            <select id="settings-hometown-select"
+              class="w-full border-2 border-zinc-900 rounded-xl px-3 py-2 text-sm font-bold bg-white">
+              ${optionsHtml}
+            </select>
           </div>
           <button onclick="saveSettingsFromTitle()" class="komiks-btn w-full bg-amber-300 hover:bg-amber-400 font-extrabold py-2.5 rounded-xl">
             Save Changes
@@ -1406,15 +1734,20 @@
 
     async function saveSettingsFromTitle() {
       const val = document.getElementById('settings-char-name').value.trim();
+      const newTown = document.getElementById('settings-hometown-select')?.value;
       if (val) {
         state.name = val;
-        updateHUD();
-        refreshAuthScreenUI();
-        if (state.email && typeof window.cloudSaveProfileByEmail === 'function') {
-          await window.cloudSaveProfileByEmail(state.email, getSerializableSave());
-        }
-        showToast('Na-update na ang pangalan ng character!', 'success');
       }
+      if (newTown && newTown !== state.hometownId) {
+        state.hasChosenHometown = true;
+        relocateHometown(newTown);
+      }
+      updateHUD();
+      refreshAuthScreenUI();
+      if (state.email && typeof window.cloudSaveProfileByEmail === 'function') {
+        await window.cloudSaveProfileByEmail(state.email, getSerializableSave());
+      }
+      showToast('Na-update na ang character at tirahan mo sa Luzon!', 'success');
       closeModal();
     }
 
@@ -1632,11 +1965,12 @@
         walkBtn.onclick = () => startTravelTo(poi, 'walk', 0, walkEnergy, walkMins);
         container.appendChild(walkBtn);
 
+        const isLongDistance = distMeters > 15000;
         const rideBtn = document.createElement('button');
         rideBtn.className = 'komiks-btn w-full bg-amber-300 hover:bg-amber-400 text-left px-3 py-2 rounded-xl flex items-center justify-between cursor-pointer';
         rideBtn.innerHTML = `
           <div>
-            <div class="text-xs font-extrabold text-zinc-900">🚐 Sumakay ng Jeep / Trike</div>
+            <div class="text-xs font-extrabold text-zinc-900">${isLongDistance ? '🚌 Provincial Luzon Bus' : '🚐 Sumakay ng Jeep / Trike'}</div>
             <div class="text-[10.5px] font-semibold text-zinc-800">₱${jeepFare} Fare • ${jeepMins} min • -1 Lakas</div>
           </div>
           <span class="text-xs font-extrabold text-rose-700">Sakay →</span>
@@ -1874,9 +2208,10 @@
     }
 
     function updateHUD() {
+      const town = getHometownObj(state.hometownId);
       document.getElementById('hud-level').textContent = state.level;
       document.getElementById('hud-name').textContent = state.name;
-      document.getElementById('hud-title').textContent = `${state.registeredCandidate ? 'Kandidato' : 'Negosyante'} • ${state.ownedNegosyoIds.length} Negosyo Owned`;
+      document.getElementById('hud-title').textContent = `${town.name} • ${state.ownedNegosyoIds.length} Negosyo`;
       document.getElementById('hud-cash').textContent = `₱${state.cash.toLocaleString()}`;
       document.getElementById('hud-passive').textContent = `+₱${getPassiveHourlyIncome().toLocaleString()} / hr`;
 
@@ -1909,8 +2244,8 @@
       if (!map) return;
       if (preset === 'street') map.flyTo(toLatLng(state.playerCoords), 17, { duration: 0.6 });
       if (preset === 'town') map.flyTo(toLatLng(CONFIG.startCoords), 15, { duration: 0.6 });
-      if (preset === 'province') map.flyTo([14.09, 121.36], 12, { duration: 0.7 });
-      if (preset === 'philippines') map.flyTo([14.55, 121.15], 8, { duration: 0.8 });
+      if (preset === 'province') map.flyTo(toLatLng(CONFIG.startCoords), 11, { duration: 0.7 });
+      if (preset === 'philippines') map.flyTo([15.45, 121.15], 7, { duration: 0.8 });
     }
 
     function toggleExploreMinimize() {
