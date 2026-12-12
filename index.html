@@ -117,27 +117,41 @@
     .signboard-poi {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
+      justify-content: center;
+      gap: 4px;
       background: #fffdf7;
       color: #18181b;
       border: 2px solid #18181b;
-      box-shadow: 2.5px 2.5px 0px #18181b;
-      border-radius: 10px;
-      padding: 3px 8px;
-      font-size: 11px;
+      box-shadow: 2px 2px 0px #18181b;
+      border-radius: 9999px;
+      width: 30px;
+      height: 30px;
+      font-size: 14px;
       font-weight: 800;
       white-space: nowrap;
       cursor: pointer;
-      transition: transform 0.15s ease, background-color 0.15s ease;
+      transition: transform 0.15s ease, background-color 0.15s ease, width 0.15s ease, padding 0.15s ease;
       user-select: none;
+    }
+
+    .signboard-poi .poi-label-text {
+      display: none;
+      font-size: 10.5px;
     }
 
     .signboard-poi:hover,
     .signboard-poi.selected {
+      width: auto;
+      padding: 3px 9px;
       background: #facc15;
       color: #18181b;
-      transform: translate(-50%, -108%) scale(1.07) !important;
-      z-index: 40;
+      transform: translate(-50%, -112%) scale(1.06) !important;
+      z-index: 50;
+    }
+
+    .signboard-poi:hover .poi-label-text,
+    .signboard-poi.selected .poi-label-text {
+      display: inline;
     }
 
     .signboard-poi.owned {
@@ -598,7 +612,39 @@
       </div>
 
       <!-- BOTTOM-RIGHT: COMPACT TACTILE COMMAND DOCK + MAP ZOOM SWITCHER -->
-      <div class="flex flex-col items-end gap-2 pointer-events-auto self-end">
+      <div class="flex flex-col items-end gap-2 pointer-events-auto self-end max-w-full">
+
+        <!-- Category Filter Bar (Clean Map Filter) -->
+        <div class="komiks-card-sm rounded-xl p-1 flex items-center gap-1 overflow-x-auto max-w-[94vw]">
+          <button onclick="setCategoryFilter('ALL')" id="cat-btn-ALL"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold bg-zinc-900 text-amber-300 shrink-0 cursor-pointer">
+            Lahat
+          </button>
+          <button onclick="setCategoryFilter('School')" id="cat-btn-School"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            🎓 School
+          </button>
+          <button onclick="setCategoryFilter('Church')" id="cat-btn-Church"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            ⛪ Church
+          </button>
+          <button onclick="setCategoryFilter('Bank')" id="cat-btn-Bank"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            🏦 Bank
+          </button>
+          <button onclick="setCategoryFilter('Kainan')" id="cat-btn-Kainan"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            🍽️ Kainan
+          </button>
+          <button onclick="setCategoryFilter('City Hall')" id="cat-btn-City Hall"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            🏛️ City Hall
+          </button>
+          <button onclick="setCategoryFilter('Market')" id="cat-btn-Market"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            🛒 Market
+          </button>
+        </div>
 
         <!-- Map View Switcher (Street / Town / Laguna / Luzon) -->
         <div class="komiks-card-sm rounded-xl p-1 flex items-center gap-1">
@@ -621,58 +667,64 @@
         </div>
 
         <!-- Primary Action Dock -->
-        <div class="komiks-card rounded-2xl p-1.5 flex items-center gap-1.5">
+        <div class="komiks-card rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto max-w-[95vw]">
+          <button onclick="openNearbyRadarModal()" title="Malapit Dito (Nearby Radar Directory)"
+            class="komiks-btn bg-amber-300 hover:bg-amber-400 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
+            <span class="text-base">📡</span>
+            <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Malapit</span>
+          </button>
+
           <button onclick="openModal('negosyo')" title="My Negosyo Empire"
-            class="komiks-btn bg-teal-100 hover:bg-teal-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="komiks-btn bg-teal-100 hover:bg-teal-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">🏪</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Negosyo</span>
           </button>
 
           <button onclick="openModal('raket')" title="Raket & Hustles Board"
-            class="komiks-btn bg-amber-100 hover:bg-amber-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="komiks-btn bg-amber-100 hover:bg-amber-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">💼</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Raket</span>
           </button>
 
           <button onclick="triggerRandomStreetEvent()" title="Hanap-Diskarte (Random Street Event!)"
-            class="komiks-btn bg-rose-500 hover:bg-rose-600 text-white px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[58px]">
+            class="komiks-btn bg-rose-500 hover:bg-rose-600 text-white px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[58px] shrink-0">
             <span class="text-base">🎲</span>
             <span class="text-[9.5px] font-extrabold mt-0.5">Diskarte!</span>
           </button>
 
           <button onclick="openModal('bank')" title="Palawan / Rural Bank Vault"
-            class="komiks-btn bg-sky-100 hover:bg-sky-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="komiks-btn bg-sky-100 hover:bg-sky-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">🏦</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Ipon</span>
           </button>
 
           <button onclick="openModal('gamit')" title="Gamit, Sasakyan & Bahay (RPG Gear)"
-            class="komiks-btn bg-purple-100 hover:bg-purple-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="komiks-btn bg-purple-100 hover:bg-purple-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">🎒</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Gamit</span>
           </button>
 
           <button onclick="toggleChatDrawer()" title="Tambayan Chat (City / Town & Luzon)"
-            class="relative komiks-btn bg-emerald-200 hover:bg-emerald-300 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="relative komiks-btn bg-emerald-200 hover:bg-emerald-300 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span id="chat-unread-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.2 rounded-full border border-zinc-900">0</span>
             <span class="text-base">💬</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Chat</span>
           </button>
 
           <button onclick="toggleChillMusic()" id="chill-music-btn" title="Chill Tambayan Lo-Fi Audio"
-            class="komiks-btn bg-orange-100 hover:bg-orange-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[50px]">
+            class="komiks-btn bg-orange-100 hover:bg-orange-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[50px] shrink-0">
             <span id="chill-music-icon" class="text-base">🔇</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Chill</span>
           </button>
 
           <button onclick="sleepAtHome()" title="Uwi at Magpahinga (+100 Lakas, Collect Passive Income)"
-            class="komiks-btn bg-indigo-100 hover:bg-indigo-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="komiks-btn bg-indigo-100 hover:bg-indigo-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">🛏️</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Pahinga</span>
           </button>
 
           <button onclick="returnToTitleScreen()" title="Save & Return to Account Menu"
-            class="komiks-btn bg-zinc-900 hover:bg-zinc-800 text-amber-300 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px]">
+            class="komiks-btn bg-zinc-900 hover:bg-zinc-800 text-amber-300 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">👤</span>
             <span class="text-[9.5px] font-extrabold mt-0.5">Account</span>
           </button>
@@ -1173,6 +1225,7 @@
     let worldClockInterval = null;
     let saveDebounceTimer = null;
     let dynamicOsmPOIs = [];
+    let activeCategoryFilter = 'ALL';
     let osmFetchDebounce = null;
     const osmAreaCache = {};
 
@@ -1235,16 +1288,102 @@
     let NPCS = [];
 
     function rebuildCombinedPOIs() {
-      // Show ALL real-world Churches, Schools/Colleges, City/Barangay Halls, Kainan, Markets, Hospitals & Banks visible on the map!
-      const merged = [...BASE_POIS];
+      // Remove duplicate/placeholder town pins once verified OpenStreetMap buildings are loaded in the area!
+      const hasRealTownData = dynamicOsmPOIs.length > 0;
+      const filteredBase = hasRealTownData
+        ? BASE_POIS.filter(b => !['church', 'school', 'hall', 'eatery'].includes(b.id))
+        : [...BASE_POIS];
+
+      const merged = [...filteredBase];
       for (const dyn of dynamicOsmPOIs) {
-        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 12);
+        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 10);
         if (!tooClose) {
           merged.push(dyn);
         }
       }
       POIS = merged;
       if (map) renderPOIMarkers();
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategoryFilter = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.className = 'cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer';
+      });
+      const activeBtn = document.getElementById(`cat-btn-${cat}`);
+      if (activeBtn) {
+        activeBtn.className = 'cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold bg-zinc-900 text-amber-300 shrink-0 cursor-pointer';
+      }
+      if (map) renderPOIMarkers();
+    }
+
+    // Smart Direct-Building Lookup: clicking directly on ANY building/icon on the map identifies what's right under your tap!
+    async function inspectExactBuildingAt(lngLat) {
+      // First check if a known verified POI is within 38m of the exact click
+      let nearest = null;
+      let nearestDist = 38;
+      for (const p of POIS) {
+        const d = calcMeters(lngLat, p.coords);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearest = p;
+        }
+      }
+      if (nearest) {
+        selectPOI(nearest.id, false);
+        return;
+      }
+
+      // Query OpenStreetMap right at the clicked spot (around:35m) so tapping any School/Church/Bank/Kainan icon on the map opens it immediately!
+      const [lng, lat] = lngLat;
+      try {
+        const q = `[out:json][timeout:8];(
+          node["name"](around:35,${lat},${lng});
+          way["name"](around:35,${lat},${lng});
+        );out center 8;`;
+        const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: q });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.elements && data.elements.length > 0) {
+            for (const el of data.elements) {
+              const cLat = el.lat ?? el.center?.lat ?? lat;
+              const cLon = el.lon ?? el.center?.lon ?? lng;
+              const matchedPoi = createDynamicPoiFromOsmElement(el, cLon, cLat);
+              if (matchedPoi) {
+                if (!POIS.some(p => p.id === matchedPoi.id)) {
+                  POIS.push(matchedPoi);
+                  renderPOIMarkers();
+                }
+                selectPOI(matchedPoi.id, false);
+                return;
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      // Fallback custom street waypoint if tapped on an open road/park
+      state.customDestinationPoi = {
+        id: 'custom-pin',
+        category: 'Kalye',
+        name: `Kalye (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+        emoji: '📍',
+        coords: lngLat,
+        desc: 'Custom waypoint sa mapa. Pwede kang maglakad o sumakay ng tricycle papunta rito.',
+        actions: [
+          {
+            label: '🔍 Mag-Sightseeing at Magpahangin Dito',
+            sub: 'Free • +5 Lakas • Chill Moment',
+            energyCost: 0,
+            timeMins: 15,
+            run: () => {
+              state.energy = Math.min(state.maxEnergy, state.energy + 5);
+              showToast('🍃 Presko ang hangin dito! (+5 Lakas)', 'success');
+            }
+          }
+        ]
+      };
+      selectPOI('custom-pin', false);
     }
 
     function buildPOIsForHometown(hometownId) {
@@ -1898,29 +2037,10 @@
         dashArray: '10, 8'
       }).addTo(map);
 
-      // Click anywhere on the map to set a custom street waypoint and travel there!
+      // Click directly on ANY building, church, school, bank, or street on the map!
       map.on('click', (e) => {
         const clickedLngLat = [e.latlng.lng, e.latlng.lat];
-        state.customDestinationPoi = {
-          id: 'custom-pin',
-          name: `Kalye (${e.latlng.lat.toFixed(4)}, ${e.latlng.lng.toFixed(4)})`,
-          emoji: '📍',
-          coords: clickedLngLat,
-          desc: 'Custom waypoint sa mapa. Pwede kang maglakad o sumakay ng tricycle papunta rito.',
-          actions: [
-            {
-              label: '🔍 Mag-Sightseeing at Magpahangin Dito',
-              sub: 'Free • +5 Lakas • Chill Moment',
-              energyCost: 0,
-              timeMins: 15,
-              run: () => {
-                state.energy = Math.min(state.maxEnergy, state.energy + 5);
-                showToast('🍃 Presko ang hangin dito! (+5 Lakas)', 'success');
-              }
-            }
-          ]
-        };
-        selectPOI('custom-pin', false);
+        inspectExactBuildingAt(clickedLngLat);
       });
 
       // Automatically load real Churches, Schools, Kainan & Banks whenever the player pans to a new neighborhood
@@ -1975,16 +2095,19 @@
       });
 
       POIS.forEach(poi => {
+        if (activeCategoryFilter !== 'ALL' && poi.category !== activeCategoryFilter && poi.id !== state.selectedPoiId) {
+          return;
+        }
         const isOwned = poi.negosyo && state.ownedNegosyoIds.includes(poi.negosyo.id);
         const isSelected = state.selectedPoiId === poi.id;
         const icon = L.divIcon({
           className: 'custom-div-icon',
-          html: `<div class="signboard-poi ${isOwned ? 'owned' : ''} ${poi.sacred ? 'sacred' : ''} ${isSelected ? 'selected' : ''}" style="transform: translate(-50%, -100%);">
+          html: `<div class="signboard-poi ${isOwned ? 'owned' : ''} ${poi.sacred ? 'sacred' : ''} ${isSelected ? 'selected' : ''}" style="transform: translate(-50%, -100%);" title="${escapeHtml(poi.name)}">
             <span>${poi.emoji}</span>
-            <span>${poi.name.split(',')[0]}</span>
+            <span class="poi-label-text">${escapeHtml(poi.name.split(',')[0])}</span>
           </div>`,
-          iconSize: [140, 32],
-          iconAnchor: [70, 32]
+          iconSize: [30, 30],
+          iconAnchor: [15, 30]
         });
 
         const marker = L.marker(toLatLng(poi.coords), { icon, zIndexOffset: isSelected ? 400 : 100 }).addTo(map);
@@ -2910,6 +3033,42 @@
       closeModal();
       applyHometownToWorld(targetHometownId, true);
       showToast(`🚌 Nakarating ka na sa ${getHometownObj(targetHometownId).name}!`, 'success');
+    }
+
+    function openNearbyRadarModal(filterCat = 'ALL') {
+      const nearby = POIS
+        .map(p => ({ ...p, dist: calcMeters(state.playerCoords, p.coords) }))
+        .filter(p => p.dist <= 3500 && (filterCat === 'ALL' || p.category === filterCat))
+        .sort((a, b) => a.dist - b.dist)
+        .slice(0, 35);
+
+      const cats = ['ALL', 'School', 'Church', 'Bank', 'Kainan', 'City Hall', 'Market'];
+      const tabsHtml = cats.map(c => `
+        <button onclick="openNearbyRadarModal('${c}')"
+          class="px-2 py-1 rounded-lg border border-zinc-900 text-[10.5px] font-extrabold cursor-pointer ${filterCat === c ? 'bg-zinc-900 text-amber-300' : 'bg-white hover:bg-amber-100'}">
+          ${c === 'ALL' ? 'Lahat' : c}
+        </button>
+      `).join('');
+
+      const listHtml = nearby.length === 0
+        ? `<div class="p-4 text-center text-xs font-bold text-zinc-500">Walang nakitang ${filterCat} sa loob ng 3.5 km. Mag-pan o lumipat ng bayan!</div>`
+        : nearby.map(p => `
+          <div class="p-2.5 rounded-xl border-2 border-zinc-900 bg-white flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs text-zinc-900 truncate">${p.emoji} ${p.name}</div>
+              <div class="text-[10.5px] font-bold text-teal-700">${p.category || 'Landmark'} • ${p.dist} m away</div>
+            </div>
+            <button onclick="closeModal(); selectPOI('${p.id}', true);"
+              class="komiks-btn bg-amber-300 hover:bg-amber-400 text-[11px] font-extrabold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer">
+              Puntahan →
+            </button>
+          </div>
+        `).join('');
+
+      openCustomModal('📡 Malapit Dito (Nearby Radar)', `
+        <div class="flex flex-wrap gap-1 mb-3">${tabsHtml}</div>
+        <div class="flex flex-col gap-2">${listHtml}</div>
+      `);
     }
 
     function openModal(type) {
