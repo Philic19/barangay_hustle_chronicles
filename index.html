@@ -657,30 +657,43 @@
     }
 
     window.cloudLoadProfileByEmail = async function(email) {
-      if (!db || !authUser || !email) return null;
+      const key = 'barangay_hustle_save_' + emailToDocId(email);
+      if (db && authUser && email) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'player_profiles', emailToDocId(email));
+          const snap = await getDoc(ref);
+          if (snap.exists()) return snap.data();
+        } catch (err) {
+          console.warn('Could not load email profile from cloud:', err);
+        }
+      }
       try {
-        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'player_profiles', emailToDocId(email));
-        const snap = await getDoc(ref);
-        return snap.exists() ? snap.data() : null;
-      } catch (err) {
-        console.warn('Could not load email profile:', err);
+        const local = localStorage.getItem(key);
+        return local ? JSON.parse(local) : null;
+      } catch (e) {
         return null;
       }
     };
 
     window.cloudSaveProfileByEmail = async function(email, snapshot) {
-      if (!db || !authUser || !email) return false;
+      if (!email) return false;
+      const payload = {
+        ...snapshot,
+        email: email.trim().toLowerCase(),
+        updatedAt: Date.now()
+      };
+      try {
+        localStorage.setItem('barangay_hustle_save_' + emailToDocId(email), JSON.stringify(payload));
+      } catch (e) {}
+
+      if (!db || !authUser) return true;
       try {
         const ref = doc(db, 'artifacts', appId, 'public', 'data', 'player_profiles', emailToDocId(email));
-        await setDoc(ref, {
-          ...snapshot,
-          email: email.trim().toLowerCase(),
-          updatedAt: Date.now()
-        }, { merge: true });
+        await setDoc(ref, payload, { merge: true });
         return true;
       } catch (err) {
-        console.warn('Could not save email profile:', err);
-        return false;
+        console.warn('Could not save email profile to cloud:', err);
+        return true;
       }
     };
 
@@ -1078,9 +1091,8 @@
         attributionControl: true
       });
 
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        attribution: '© OpenStreetMap © CARTO',
-        subdomains: 'abcd',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
         maxZoom: 19
       }).addTo(map);
 
