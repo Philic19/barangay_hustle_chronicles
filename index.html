@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>BARANGAY HUSTLE: Laguna Chronicles</title>
+  <title>BARANGAY HUSTLE: Luzon Chronicles</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -331,13 +331,13 @@
       <!-- Original Komiks Logo Emblem -->
       <div class="mb-5 text-center sm:text-left">
         <div class="inline-flex items-center gap-2 bg-amber-300 border-2 border-zinc-900 shadow-[3px_3px_0_#18181b] rounded-full px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-zinc-900 mb-2">
-          <span>🚐</span> Laguna Life & Street Tycoon
+          <span>🚐</span> Luzon Life & Street Tycoon
         </div>
         <h1 class="font-display font-bold text-4xl sm:text-5xl text-amber-300 tracking-tight drop-shadow-[3px_3px_0_#18181b]" style="-webkit-text-stroke: 2px #18181b;">
           BARANGAY<br/>HUSTLE
         </h1>
         <div class="inline-block bg-rose-600 text-white font-extrabold text-xs sm:text-sm px-3.5 py-1 rounded-full border-2 border-zinc-900 shadow-[3px_3px_0_#18181b] -mt-1">
-          Laguna Chronicles
+          Luzon Chronicles
         </div>
       </div>
 
@@ -856,42 +856,12 @@
     // =========================================================================
     const LUZON_HOMETOWNS = [
       {
-        id: 'rizal-laguna',
-        name: 'Rizal, Laguna',
-        region: 'CALABARZON (Region IV-A)',
-        specialty: 'Lanzones & Pancit Habhab',
-        desc: 'Tahimik na bayan sa paanan ng Mt. Banahaw. Kilala sa lanzones at bayanihan.',
-        center: [121.3932, 14.1103],
-        plaza: [121.3932, 14.1103],
-        church: [121.3937, 14.1100],
-        school: [121.3911, 14.1114],
-        market: [121.3941, 14.1112],
-        hall: [121.3929, 14.1096],
-        eatery: [121.3921, 14.1095],
-        farm: [121.3988, 14.1087]
-      },
-      {
-        id: 'san-pablo-laguna',
-        name: 'San Pablo City, Laguna',
-        region: 'CALABARZON (Region IV-A)',
-        specialty: 'Buko Pie & Tilapia sa Sampaloc Lake',
-        desc: 'City of Seven Lakes! Sentro ng komersyo, buko pie, at masiglang palengke.',
-        center: [121.3257, 14.0700],
-        plaza: [121.3257, 14.0700],
-        church: [121.3274, 14.0691], // San Pablo Cathedral exact building
-        school: [121.3237, 14.0715], // San Pablo Central Elementary School exact building
-        market: [121.3237, 14.0684], // San Pablo Public Market
-        hall: [121.3266, 14.0716],   // San Pablo City Hall
-        eatery: [121.3252, 14.0696], // Plaza Eatery Row
-        farm: [121.3338, 14.0768]    // Sampaloc Lake Tilapia & Agri
-      },
-      {
         id: 'manila-ncr',
-        name: 'Manila (Intramuros / Quiapo)',
+        name: 'Manila (Intramuros / Ermita)',
         region: 'National Capital Region (NCR)',
         specialty: 'Siopao & Classic Halo-Halo',
         desc: 'Kabisera ng Pilipinas! Mataas ang kita sa negosyo at mabilis ang ikot ng pera.',
-        center: [120.9752, 14.5896],
+        center: [120.9816, 14.5899],
         plaza: [120.9752, 14.5896],
         church: [120.9733, 14.5917],
         school: [120.9776, 14.5916],
@@ -899,6 +869,21 @@
         hall: [120.9816, 14.5899],
         eatery: [120.9768, 14.5882],
         farm: [120.9885, 14.5945]
+      },
+      {
+        id: 'quezon-city-ncr',
+        name: 'Quezon City, Metro Manila',
+        region: 'National Capital Region (NCR)',
+        specialty: 'Maginhawa Street Food & Kapeng Barako',
+        desc: 'Pinakamalaking lungsod sa Metro Manila! Sentro ng unibersidad, IT parks, at kainan.',
+        center: [121.0486, 14.6488],
+        plaza: [121.0486, 14.6488],
+        church: [121.0437, 14.6395],
+        school: [121.0685, 14.6538],
+        market: [121.0445, 14.6285],
+        hall: [121.0498, 14.6465],
+        eatery: [121.0595, 14.6462],
+        farm: [121.0525, 14.6512]
       },
       {
         id: 'baguio-benguet',
@@ -916,19 +901,19 @@
         farm: [120.5880, 16.4220]
       },
       {
-        id: 'angeles-pampanga',
-        name: 'Angeles / Clark, Pampanga',
-        region: 'Central Luzon (Region III)',
-        specialty: 'Sizzling Sisig & Tocino',
-        desc: 'Culinary Capital ng Pilipinas! Patok dito ang sisig, tapsilogan, at Clark logistics.',
-        center: [120.5887, 15.1342],
-        plaza: [120.5887, 15.1342],
-        church: [120.5877, 15.1346],
-        school: [120.5862, 15.1364],
-        market: [120.5915, 15.1355],
-        hall: [120.5898, 15.1328],
-        eatery: [120.5872, 15.1330],
-        farm: [120.5800, 15.1420]
+        id: 'laoag-ilocos',
+        name: 'Laoag City, Ilocos Norte',
+        region: 'Ilocos Region (Region I)',
+        specialty: 'Ilocos Empanada & Bagnet',
+        desc: 'Sunshine City sa hilagang Luzon! Sentro ng komersyo at kultura sa Ilocos Norte.',
+        center: [120.5936, 18.1978],
+        plaza: [120.5936, 18.1978],
+        church: [120.5945, 18.1965],
+        school: [120.5915, 18.1992],
+        market: [120.5920, 18.1955],
+        hall: [120.5942, 18.1984],
+        eatery: [120.5950, 18.1972],
+        farm: [120.6010, 18.2020]
       },
       {
         id: 'vigan-ilocos',
@@ -946,19 +931,19 @@
         farm: [120.3940, 17.5790]
       },
       {
-        id: 'naga-camsur',
-        name: 'Naga City, Camarines Sur',
-        region: 'Bicol Region (Region V)',
-        specialty: 'Bicol Express & Kinalas',
-        desc: 'Heart of Bicol! Sentro ng komersyo, pili nuts, at Bicol Express eateries.',
-        center: [123.1846, 13.6218],
-        plaza: [123.1846, 13.6218],
-        church: [123.1856, 13.6226],
-        school: [123.1825, 13.6240],
-        market: [123.1868, 13.6205],
-        hall: [123.1895, 13.6235],
-        eatery: [123.1835, 13.6202],
-        farm: [123.1950, 13.6270]
+        id: 'dagupan-pangasinan',
+        name: 'Dagupan City, Pangasinan',
+        region: 'Ilocos Region (Region I)',
+        specialty: 'Bonuan Bangus & Pigar-Pigar',
+        desc: 'Bangus Capital ng Pilipinas! Masigla ang kalakalan ng isda at street food.',
+        center: [120.3333, 16.0433],
+        plaza: [120.3333, 16.0433],
+        church: [120.3348, 16.0442],
+        school: [120.3315, 16.0450],
+        market: [120.3322, 16.0418],
+        hall: [120.3340, 16.0428],
+        eatery: [120.3352, 16.0430],
+        farm: [120.3410, 16.0485]
       },
       {
         id: 'tuguegarao-cagayan',
@@ -974,6 +959,126 @@
         hall: [121.7282, 17.6122],
         eatery: [121.7262, 17.6142],
         farm: [121.7340, 17.6180]
+      },
+      {
+        id: 'angeles-pampanga',
+        name: 'Angeles / Clark, Pampanga',
+        region: 'Central Luzon (Region III)',
+        specialty: 'Sizzling Sisig & Tocino',
+        desc: 'Culinary Capital ng Pilipinas! Patok dito ang sisig, tapsilogan, at Clark logistics.',
+        center: [120.5887, 15.1342],
+        plaza: [120.5887, 15.1342],
+        church: [120.5877, 15.1346],
+        school: [120.5862, 15.1364],
+        market: [120.5915, 15.1355],
+        hall: [120.5898, 15.1328],
+        eatery: [120.5872, 15.1330],
+        farm: [120.5800, 15.1420]
+      },
+      {
+        id: 'malolos-bulacan',
+        name: 'Malolos City, Bulacan',
+        region: 'Central Luzon (Region III)',
+        specialty: 'Empanada de Kaliskis & Ensaymada',
+        desc: 'Makasaysayang kabisera ng Bulacan! Sentro ng unibersidad at negosyong pagkain.',
+        center: [120.8114, 14.8433],
+        plaza: [120.8114, 14.8433],
+        church: [120.8118, 14.8424],
+        school: [120.8145, 14.8565],
+        market: [120.8102, 14.8415],
+        hall: [120.8128, 14.8442],
+        eatery: [120.8108, 14.8440],
+        farm: [120.8190, 14.8490]
+      },
+      {
+        id: 'san-pablo-laguna',
+        name: 'San Pablo City, Laguna',
+        region: 'CALABARZON (Region IV-A)',
+        specialty: 'Buko Pie & Tilapia sa Sampaloc Lake',
+        desc: 'City of Seven Lakes! Sentro ng komersyo, buko pie, at masiglang palengke.',
+        center: [121.3257, 14.0700],
+        plaza: [121.3257, 14.0700],
+        church: [121.3274, 14.0691],
+        school: [121.3237, 14.0715],
+        market: [121.3237, 14.0684],
+        hall: [121.3266, 14.0716],
+        eatery: [121.3252, 14.0696],
+        farm: [121.3338, 14.0768]
+      },
+      {
+        id: 'rizal-laguna',
+        name: 'Rizal, Laguna',
+        region: 'CALABARZON (Region IV-A)',
+        specialty: 'Lanzones & Pancit Habhab',
+        desc: 'Tahimik na bayan sa paanan ng Mt. Banahaw. Kilala sa lanzones at bayanihan.',
+        center: [121.3932, 14.1103],
+        plaza: [121.3932, 14.1103],
+        church: [121.3937, 14.1100],
+        school: [121.3911, 14.1114],
+        market: [121.3941, 14.1112],
+        hall: [121.3929, 14.1096],
+        eatery: [121.3921, 14.1095],
+        farm: [121.3988, 14.1087]
+      },
+      {
+        id: 'batangas-city',
+        name: 'Batangas City, Batangas',
+        region: 'CALABARZON (Region IV-A)',
+        specialty: 'Batangas Lomi & Kapeng Barako',
+        desc: 'Industrial Port City ng Timog Katagalugan! Sikat sa lomi at barako.',
+        center: [121.0583, 13.7565],
+        plaza: [121.0583, 13.7565],
+        church: [121.0594, 13.7556],
+        school: [121.0572, 13.7582],
+        market: [121.0565, 13.7548],
+        hall: [121.0588, 13.7574],
+        eatery: [121.0578, 13.7558],
+        farm: [121.0650, 13.7620]
+      },
+      {
+        id: 'lucena-quezon',
+        name: 'Lucena City, Quezon',
+        region: 'CALABARZON (Region IV-A)',
+        specialty: 'Chami & Lucban Longganisa',
+        desc: 'Kabisera ng Quezon Province! Sentro ng niyugan at kalakalan sa Timog Luzon.',
+        center: [121.6135, 13.9373],
+        plaza: [121.6135, 13.9373],
+        church: [121.6145, 13.9362],
+        school: [121.6122, 13.9390],
+        market: [121.6118, 13.9355],
+        hall: [121.6142, 13.9382],
+        eatery: [121.6130, 13.9368],
+        farm: [121.6210, 13.9430]
+      },
+      {
+        id: 'naga-camsur',
+        name: 'Naga City, Camarines Sur',
+        region: 'Bicol Region (Region V)',
+        specialty: 'Bicol Express & Kinalas',
+        desc: 'Heart of Bicol! Sentro ng komersyo, pili nuts, at Bicol Express eateries.',
+        center: [123.1846, 13.6218],
+        plaza: [123.1846, 13.6218],
+        church: [123.1856, 13.6226],
+        school: [123.1825, 13.6240],
+        market: [123.1868, 13.6205],
+        hall: [123.1895, 13.6235],
+        eatery: [123.1835, 13.6202],
+        farm: [123.1950, 13.6270]
+      },
+      {
+        id: 'legazpi-albay',
+        name: 'Legazpi City, Albay',
+        region: 'Bicol Region (Region V)',
+        specialty: 'Sili Ice Cream & Pinangat',
+        desc: 'City of Fun and Adventure sa paanan ng Bulkang Mayon! Sikat sa turismo at negosyo.',
+        center: [123.7353, 13.1391],
+        plaza: [123.7353, 13.1391],
+        church: [123.7362, 13.1380],
+        school: [123.7335, 13.1412],
+        market: [123.7340, 13.1375],
+        hall: [123.7368, 13.1402],
+        eatery: [123.7348, 13.1386],
+        farm: [123.7420, 13.1450]
       }
     ];
 
@@ -1130,10 +1235,10 @@
     let NPCS = [];
 
     function rebuildCombinedPOIs() {
-      // Combine core town hubs with every real-world Church, School, Kainan, Market, Hospital & Bank visible in the area
+      // Show ALL real-world Churches, Schools/Colleges, City/Barangay Halls, Kainan, Markets, Hospitals & Banks visible on the map!
       const merged = [...BASE_POIS];
       for (const dyn of dynamicOsmPOIs) {
-        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 28);
+        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 12);
         if (!tooClose) {
           merged.push(dyn);
         }
@@ -1150,6 +1255,7 @@
       BASE_POIS = [
         {
           id: 'plaza',
+          category: 'Plaza',
           name: `Town Plaza, ${shortName}`,
           emoji: '🏛️',
           coords: [...h.plaza],
@@ -1187,7 +1293,8 @@
         },
         {
           id: 'church',
-          name: `Simbahan ng ${shortName}`,
+          category: 'Church',
+          name: `Church • Simbahan ng ${shortName}`,
           emoji: '⛪',
           sacred: true,
           coords: [...(h.church || h.plaza)],
@@ -1224,7 +1331,8 @@
         },
         {
           id: 'school',
-          name: `${shortName} Central School`,
+          category: 'School',
+          name: `School • ${shortName} Central School`,
           emoji: '🎓',
           coords: [...h.school],
           desc: `Paaralan at vocational training center ng ${shortName}. Mag-aral para tumaas ang Diskarte.`,
@@ -1246,6 +1354,7 @@
         },
         {
           id: 'market',
+          category: 'Market',
           name: `Palengke ng ${shortName}`,
           emoji: '🧺',
           coords: [...h.market],
@@ -1269,6 +1378,7 @@
         },
         {
           id: 'eatery',
+          category: 'Kainan',
           name: `Kainan: ${h.specialty}`,
           emoji: '🍲',
           coords: [...h.eatery],
@@ -1291,13 +1401,14 @@
         },
         {
           id: 'hall',
-          name: `Barangay / City Hall (${shortName})`,
-          emoji: '🏢',
+          category: 'City Hall',
+          name: `City Hall • ${shortName}`,
+          emoji: '🏛️',
           coords: [...h.hall],
-          desc: `Tanggapan ng lokal na pamahalaan. Dito nagpaparehistro ng kandidatura at community projects.`,
+          desc: `City Hall / Munisipyo ng ${h.name}. Dito nagpaparehistro ng kandidatura at community projects.`,
           actions: [
             {
-              label: '🤝 Mag-Volunteer sa Barangay Clean-Up',
+              label: '🤝 Mag-Volunteer sa Community Project',
               sub: 'Free • -15 Lakas • +4 Bayanihan & +5 Boto',
               energyCost: 15,
               timeMins: 45,
@@ -1306,13 +1417,14 @@
                 state.votes += 5;
                 state.stats.heat = Math.max(0, state.stats.heat - 10);
                 gainXP(30);
-                showToast('🧹 Pinuri ka ng mga opisyal! (+5 Boto, +4 Bayanihan)', 'success');
+                showToast('🧹 Pinuri ka ng mga opisyal sa City Hall! (+5 Boto, +4 Bayanihan)', 'success');
               }
             }
           ]
         },
         {
           id: 'farm',
+          category: 'Farm',
           name: `${shortName} Agri & Poultry Farm`,
           emoji: '🐓',
           coords: [...h.farm],
@@ -1336,6 +1448,7 @@
         },
         {
           id: 'bus-terminal',
+          category: 'Terminal',
           name: `Luzon Provincial Bus Terminal`,
           emoji: '🚌',
           coords: [h.center[0] - 0.0019, h.center[1] - 0.0014],
@@ -1363,7 +1476,7 @@
           emoji: '🧢',
           bg: '#fde047',
           coords: [h.plaza[0] - 0.0008, h.plaza[1] + 0.0007],
-          quote: `"Ingat sa byahe dito sa ${shortName}, boss! Lahat ng nakikita mong Church, School, at Kainan sa mapa ay pwede mong puntahan!"`,
+          quote: `"Ingat sa byahe dito sa ${shortName}, boss! Lahat ng nakikita mong Church, School, College, City Hall, at Kainan sa mapa ay pwede mong puntahan!"`,
           giftEnergy: 10
         },
         {
@@ -1383,7 +1496,7 @@
           emoji: '🕶️',
           bg: '#a5f3fc',
           coords: [h.hall[0] + 0.0008, h.hall[1] + 0.0005],
-          quote: `"Mag-ipon ka ng 100 Boto at bumisita sa kahit aling Simbahan sa mapa para manatiling mataas ang Bayanihan mo!"`,
+          quote: `"Mag-ipon ka ng 100 Boto at bumisita sa kahit aling Church o City Hall sa mapa para manatiling mataas ang Bayanihan mo!"`,
           giftEnergy: 0
         }
       ];
@@ -1392,7 +1505,7 @@
       fetchAllRealMapBuildingsAround(h.center);
     }
 
-    // Converts any named OpenStreetMap building/place on the map into an authentic, clickable RPG location!
+    // Converts any named OpenStreetMap building/place across ALL of Luzon into an authentic, clickable RPG location!
     function createDynamicPoiFromOsmElement(el, cLon, cLat) {
       const tags = el.tags || {};
       const realName = tags.name || tags['name:en'] || tags['name:tl'];
@@ -1400,18 +1513,65 @@
 
       const amenity = tags.amenity || '';
       const shop = tags.shop || '';
+      const office = tags.office || '';
+      const building = tags.building || '';
       const id = `osm-${el.type}-${el.id}`;
       const coords = [cLon, cLat];
 
-      // 1. CHURCH / PLACE OF WORSHIP (Simbahan, Cathedral, Chapel)
-      if (amenity === 'place_of_worship' || /church|cathedral|chapel|parish|simbahan/i.test(realName)) {
+      // 1. CITY HALL / MUNICIPAL HALL / BARANGAY HALL / CAPITOL (Check BEFORE school/church so "City Hall" is always City Hall!)
+      if (
+        amenity === 'townhall' ||
+        office === 'government' ||
+        building === 'civic' ||
+        /city hall|municipal hall|munisipyo|capitol|kapitolyo|barangay hall/i.test(realName)
+      ) {
+        const displayLabel = /city hall|municipal|munisipyo|capitol|barangay/i.test(realName)
+          ? realName
+          : `City Hall • ${realName}`;
         return {
           id,
-          name: realName,
+          category: 'City Hall',
+          name: displayLabel,
+          emoji: '🏛️',
+          coords,
+          desc: `Tunay na City Hall / Pamahalaang Lokal sa mapa (${realName}). Dito pwedeng mag-volunteer at mangampanya.`,
+          actions: [
+            {
+              label: `🤝 Mag-Volunteer sa ${realName}`,
+              sub: 'Free • -12 Lakas • +4 Bayanihan & +5 Boto',
+              energyCost: 12,
+              timeMins: 30,
+              run: () => {
+                state.stats.bayanihan += 4;
+                state.votes += 5;
+                state.stats.heat = Math.max(0, state.stats.heat - 10);
+                gainXP(25);
+                showToast(`🏛️ Nag-volunteer ka sa ${realName}! (+5 Boto, +4 Bayanihan)`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      // 2. CHURCH / PLACE OF WORSHIP (Church, Cathedral, Chapel, Parish, Simbahan)
+      if (
+        amenity === 'place_of_worship' ||
+        building === 'church' ||
+        building === 'cathedral' ||
+        building === 'chapel' ||
+        /church|cathedral|chapel|parish|simbahan|basilica|shrine/i.test(realName)
+      ) {
+        const displayLabel = /church|cathedral|chapel|parish|simbahan|basilica|shrine/i.test(realName)
+          ? realName
+          : `Church • ${realName}`;
+        return {
+          id,
+          category: 'Church',
+          name: displayLabel,
           emoji: '⛪',
           sacred: true,
           coords,
-          desc: `Tunay na simbahan/sambahan sa mapa (${realName}). Dito pwedeng magdasal, magpababa ng Heat, at tumulong sa parokya.`,
+          desc: `Tunay na Church / Simbahan sa mapa (${realName}). Dito pwedeng magdasal, magpababa ng Heat, at tumulong sa parokya.`,
           actions: [
             {
               label: `🕯️ Magdasal sa ${realName}`,
@@ -1430,17 +1590,28 @@
         };
       }
 
-      // 2. SCHOOL / COLLEGE / UNIVERSITY (Paaralan, Elementary, High School, Liceo, College)
-      if (amenity === 'school' || amenity === 'college' || amenity === 'university' || /school|college|academy|liceo|university|paaralan/i.test(realName)) {
+      // 3. SCHOOL / COLLEGE / UNIVERSITY / ACADEMY / LICEO / INSTITUTE -> Always tagged as School!
+      if (
+        amenity === 'school' ||
+        amenity === 'college' ||
+        amenity === 'university' ||
+        amenity === 'kindergarten' ||
+        building === 'school' ||
+        building === 'college' ||
+        building === 'university' ||
+        /school|college|academy|liceo|university|institute|elementary|high school|paaralan|colegio|montessori|seminary/i.test(realName)
+      ) {
+        const displayLabel = /school/i.test(realName) ? realName : `School • ${realName}`;
         return {
           id,
-          name: realName,
+          category: 'School',
+          name: displayLabel,
           emoji: '🎓',
           coords,
-          desc: `Tunay na paaralan sa mapa (${realName}). Mag-aral dito para tumaas ang iyong Diskarte at XP.`,
+          desc: `Tunay na School / College sa mapa (${realName}). Mag-aral dito para tumaas ang iyong Diskarte at XP.`,
           actions: [
             {
-              label: `📚 Mag-Aral at Kumuha ng Short Course`,
+              label: `📚 Mag-Aral sa ${realName}`,
               sub: '-₱120 Tuition • -10 Lakas • +4 Diskarte',
               energyCost: 10,
               timeMins: 45,
@@ -1456,12 +1627,19 @@
         };
       }
 
-      // 3. EATERY / RESTAURANT / FAST FOOD / CAFE (Kainan, Jollibee, McDo, Cafe, Tapsilogan)
-      if (amenity === 'restaurant' || amenity === 'fast_food' || amenity === 'cafe' || amenity === 'food_court') {
+      // 4. EATERY / RESTAURANT / FAST FOOD / CAFE (Kainan, Jollibee, McDo, Cafe, Tapsilogan, Karinderya)
+      if (
+        amenity === 'restaurant' ||
+        amenity === 'fast_food' ||
+        amenity === 'cafe' ||
+        amenity === 'food_court' ||
+        /jollibee|mcdo|mcdonald|chowking|mang inasal|greenwich|kfc|starbucks|cafe|coffee|tapsilog|karinderya|eatery|restaurant|grill|bakery|bakeshop/i.test(realName)
+      ) {
         const mealCost = amenity === 'cafe' ? 75 : 110;
         const energyGain = amenity === 'cafe' ? 35 : 55;
         return {
           id,
+          category: 'Kainan',
           name: realName,
           emoji: amenity === 'cafe' ? '☕' : '🍽️',
           coords,
@@ -1497,10 +1675,11 @@
         };
       }
 
-      // 4. HOSPITAL / CLINIC / PHARMACY (Ospital, Botika, Pharmacy)
-      if (amenity === 'hospital' || amenity === 'clinic' || amenity === 'pharmacy' || /hospital|clinic|pharmacy|drug|botika/i.test(realName)) {
+      // 5. HOSPITAL / CLINIC / PHARMACY (Ospital, Botika, Pharmacy)
+      if (amenity === 'hospital' || amenity === 'clinic' || amenity === 'pharmacy' || /hospital|clinic|pharmacy|drug|botika|medical/i.test(realName)) {
         return {
           id,
+          category: 'Hospital',
           name: realName,
           emoji: '🏥',
           coords,
@@ -1522,10 +1701,11 @@
         };
       }
 
-      // 5. BANK / ATM (BDO, BPI, PNB, RCBC, Landbank)
+      // 6. BANK / ATM (BDO, BPI, PNB, RCBC, Landbank)
       if (amenity === 'bank' || /bdo|bpi|pnb|rcbc|landbank|metrobank|chinabank|bank/i.test(realName)) {
         return {
           id,
+          category: 'Bank',
           name: realName,
           emoji: '🏦',
           coords,
@@ -1545,35 +1725,11 @@
         };
       }
 
-      // 6. BARANGAY HALL / TOWN HALL / GOVERNMENT
-      if (amenity === 'townhall' || amenity === 'community_centre' || /barangay|city hall|municipal/i.test(realName)) {
-        return {
-          id,
-          name: realName,
-          emoji: '🏢',
-          coords,
-          desc: `Tanggapan ng lokal na pamahalaan (${realName}). Dito pwedeng tumulong sa mga kababayan at mangampanya.`,
-          actions: [
-            {
-              label: '🤝 Mag-Volunteer sa Community Desk',
-              sub: 'Free • -12 Lakas • +4 Bayanihan & +5 Boto',
-              energyCost: 12,
-              timeMins: 30,
-              run: () => {
-                state.stats.bayanihan += 4;
-                state.votes += 5;
-                gainXP(25);
-                showToast(`🏛️ Nag-volunteer ka sa ${realName}! (+5 Boto)`, 'success');
-              }
-            }
-          ]
-        };
-      }
-
       // 7. MARKET / SUPERMARKET / MALL / STORE
-      if (amenity === 'marketplace' || shop === 'supermarket' || shop === 'mall' || shop === 'convenience') {
+      if (amenity === 'marketplace' || shop === 'supermarket' || shop === 'mall' || shop === 'convenience' || /palengke|market|puregold|savemore|robinsons|sm city|walter/i.test(realName)) {
         return {
           id,
+          category: 'Market',
           name: realName,
           emoji: '🛒',
           coords,
@@ -1600,7 +1756,7 @@
       return null;
     }
 
-    // Fetches all real named Schools, Churches, Restaurants/Cafes, Banks, Hospitals & Halls around the current map center
+    // Fetches ALL real named Schools, Colleges, Churches, City Halls, Restaurants/Cafes, Banks & Hospitals anywhere in Luzon!
     async function fetchAllRealMapBuildingsAround(centerLngLat) {
       const [lng, lat] = centerLngLat;
       const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
@@ -1611,13 +1767,15 @@
         return;
       }
 
-      const radius = 1100;
-      const query = `[out:json][timeout:12];(
-        node["name"]["amenity"~"place_of_worship|school|college|university|restaurant|fast_food|cafe|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
-        way["name"]["amenity"~"place_of_worship|school|college|university|restaurant|fast_food|cafe|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+      const radius = 1500;
+      const query = `[out:json][timeout:15];(
+        node["name"]["amenity"~"place_of_worship|school|college|university|kindergarten|restaurant|fast_food|cafe|food_court|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+        way["name"]["amenity"~"place_of_worship|school|college|university|kindergarten|restaurant|fast_food|cafe|food_court|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+        node["name"]["office"="government"](around:${radius},${lat},${lng});
+        way["name"]["office"="government"](around:${radius},${lat},${lng});
         node["name"]["shop"~"supermarket|mall|convenience"](around:${radius},${lat},${lng});
         way["name"]["shop"~"supermarket|mall|convenience"](around:${radius},${lat},${lng});
-      );out center 80;`;
+      );out center 180;`;
 
       try {
         const res = await fetch('https://overpass-api.de/api/interpreter', {
@@ -1636,15 +1794,15 @@
           if (poiObj) parsed.push(poiObj);
         }
 
-        // Prioritize Churches & Schools first, then eateries, banks, hospitals, shops (up to 45 real places so map stays clean & fast)
+        // Prioritize City Halls, Churches & Schools/Colleges first, then eateries, banks, hospitals & shops
         parsed.sort((a, b) => {
-          const prio = (p) => (p.emoji === '⛪' || p.emoji === '🎓') ? 0 : (p.emoji === '🍽️' || p.emoji === '☕') ? 1 : 2;
+          const prio = (p) => (p.category === 'City Hall' || p.category === 'Church' || p.category === 'School') ? 0 : (p.category === 'Kainan') ? 1 : 2;
           return prio(a) - prio(b);
         });
 
-        const limited = parsed.slice(0, 45);
-        osmAreaCache[cacheKey] = limited;
-        dynamicOsmPOIs = limited;
+        const allFound = parsed.slice(0, 120);
+        osmAreaCache[cacheKey] = allFound;
+        dynamicOsmPOIs = allFound;
         alignBasePoisToDynamicMatches();
         rebuildCombinedPOIs();
       } catch (e) {
@@ -1653,20 +1811,20 @@
     }
 
     function alignBasePoisToDynamicMatches() {
-      // Snap the town's main School, Church, Hall & Eatery directly to the nearest real building found
+      // Snap the town's main School, Church, City Hall & Eatery directly to the nearest real building found
       const snapRules = [
-        { baseId: 'church', emoji: '⛪' },
-        { baseId: 'school', emoji: '🎓' },
-        { baseId: 'hall', emoji: '🏢' },
-        { baseId: 'eatery', emoji: '🍽️' }
+        { baseId: 'church', category: 'Church' },
+        { baseId: 'school', category: 'School' },
+        { baseId: 'hall', category: 'City Hall' },
+        { baseId: 'eatery', category: 'Kainan' }
       ];
       snapRules.forEach(rule => {
         const basePoi = BASE_POIS.find(p => p.id === rule.baseId);
         if (!basePoi) return;
         let best = null;
-        let bestDist = 800;
+        let bestDist = 1100;
         dynamicOsmPOIs.forEach(dyn => {
-          if (dyn.emoji !== rule.emoji) return;
+          if (dyn.category !== rule.category) return;
           const d = calcMeters(basePoi.coords, dyn.coords);
           if (d < bestDist) {
             bestDist = d;
