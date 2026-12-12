@@ -1892,14 +1892,15 @@
         }
       } catch (e) {}
       return null;
-    // Safely loads MapLibre GL JS and patches the sandboxed blob-iframe `.parent.location.href` check
+    }
+    // Safely loads MapLibre GL JS and disables its sandboxed `blob:` parent-frame URL resolver branch
     async function ensureMapLibreLoaded() {
       if (typeof window.maplibregl !== 'undefined') return window.maplibregl;
       const res = await fetch('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js');
       let code = await res.text();
-      // Replace any `window.parent.location.href` or `parent.location.href` check used when protocol === 'blob:'
-      code = code.replace(/window\.parent\.location\.href/g, '"https://tiles.openfreemap.org/"');
-      code = code.replace(/parent\.location\.href/g, '"https://tiles.openfreemap.org/"');
+      // Neutralize MapLibre's `location.protocol === "blob:"` branch (which tries to read parent/top Location.href in cross-origin iframes)
+      code = code.replace(/["']blob:["']/g, '"__disabled_blob__:"');
+      code = code.replace(/(window\.|self\.)?(parent|top)\.location\.href/g, '"https://tiles.openfreemap.org/"');
       const blobUrl = URL.createObjectURL(new Blob([code], { type: 'application/javascript' }));
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
@@ -1921,7 +1922,8 @@
           const workerRes = await fetch('https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl-csp-worker.js');
           if (workerRes.ok) {
             let workerCode = await workerRes.text();
-            workerCode = workerCode.replace(/parent\.location\.href/g, '"https://tiles.openfreemap.org/"');
+            workerCode = workerCode.replace(/["']blob:["']/g, '"__disabled_blob__:"');
+            workerCode = workerCode.replace(/(window\.|self\.)?(parent|top)\.location\.href/g, '"https://tiles.openfreemap.org/"');
             const patchedWorker = `self.location = { href: "https://tiles.openfreemap.org/", origin: "https://tiles.openfreemap.org", protocol: "https:" };\n` + workerCode;
             const blobUrl = URL.createObjectURL(new Blob([patchedWorker], { type: 'application/javascript' }));
             maplibregl.setWorkerUrl(blobUrl);
