@@ -1024,12 +1024,17 @@
 
     // ---------- REAL-TIME CHAT (town + Luzon scope) ----------
     window.startChatListener = function() {
-      if (!db || !authUser) return;
+      if (!db || !authUser) {
+        console.warn('[Chat] Cannot start listener — db/auth missing');
+        return;
+      }
       if (unsubscribeChat) unsubscribeChat();
-      // Single shared feed; client filters by town/scope
+
       const chatCol = collection(db, 'artifacts', appId, 'public', 'data', 'chat_messages');
-      const q = query(chatCol, orderBy('createdAt', 'desc'), limit(80));
-      unsubscribeChat = onSnapshot(q, (snapshot) => {
+      // Use numeric `ts` field — avoids index issues with serverTimestamp
+      const q = query(chatCol, orderBy('ts', 'desc'), limit(80));
+
+      const handleSnap = (snapshot) => {
         const messages = [];
         snapshot.forEach(d => {
           const data = d.data();
@@ -1040,26 +1045,57 @@
               town: data.town || 'Luzon',
               scope: data.scope || 'luzon',
               text: data.text,
-              createdAt: data.createdAt?.toMillis?.() || data.ts || 0
+              createdAt: data.ts || data.createdAt?.toMillis?.() || 0
             });
           }
         });
-        // Oldest first for display
-        messages.reverse();
+        messages.reverse(); // oldest → newest for UI
         if (typeof window.receiveCloudChatMessages === 'function') {
           window.receiveCloudChatMessages(messages);
         }
-      }, (err) => console.warn('Chat listener error:', err));
+      };
+
+      unsubscribeChat = onSnapshot(q, handleSnap, (err) => {
+        console.warn('[Chat] orderBy(ts) failed, falling back to unordered:', err?.message || err);
+        // Fallback: no orderBy (works even without index)
+        if (unsubscribeChat) try { unsubscribeChat(); } catch (_) {}
+        unsubscribeChat = onSnapshot(chatCol, (snapshot) => {
+          const messages = [];
+          snapshot.forEach(d => {
+            const data = d.data();
+            if (data && data.text) {
+              messages.push({
+                id: d.id,
+                sender: data.sender || 'Player',
+                town: data.town || 'Luzon',
+                scope: data.scope || 'luzon',
+                text: data.text,
+                createdAt: data.ts || 0
+              });
+            }
+          });
+          messages.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          if (typeof window.receiveCloudChatMessages === 'function') {
+            window.receiveCloudChatMessages(messages.slice(-80));
+          }
+        }, (err2) => {
+          console.error('[Chat] Listener completely failed:', err2);
+          window.__bh_chat_error = String(err2?.message || err2);
+        });
+      });
     };
 
     window.sendChatToCloud = async function(payload) {
-      if (!db || !authUser) return false;
+      if (!db || !authUser) {
+        console.warn('[Chat] send blocked — not authenticated');
+        return false;
+      }
       try {
         const chatCol = collection(db, 'artifacts', appId, 'public', 'data', 'chat_messages');
         await addDoc(chatCol, {
-          sender: payload.sender || 'Player',
-          town: payload.town || 'Luzon',
-          scope: payload.scope || 'town',
+          sender: String(payload.sender || 'Player').slice(0, 40),
+          town: String(payload.town || 'Luzon').slice(0, 60),
+          scope: payload.scope === 'town' ? 'town' : 'luzon',
           text: String(payload.text || '').slice(0, 160),
           playerId: window.getSessionPlayerId(),
           createdAt: serverTimestamp(),
@@ -1067,7 +1103,8 @@
         });
         return true;
       } catch (err) {
-        console.warn('Chat send failed:', err);
+        console.error('[Chat] send failed:', err);
+        window.__bh_chat_error = String(err?.message || err);
         return false;
       }
     };
@@ -3483,7 +3520,13 @@
       // Announce presence so other players (and guests) can see you
       setTimeout(() => {
         if (typeof window.bhPushPresenceNow === 'function') window.bhPushPresenceNow();
-      }, 1200);
+        const cloud = typeof window.isCloudReady === 'function' && window.isCloudReady();
+        if (cloud) {
+          showToast('🟢 Multiplayer online — chat & live players active', 'success');
+        } else {
+          showToast('🟡 Multiplayer offline — local only. Check Firebase setup.', 'info');
+        }
+      }, 1500);
     }
 
     // =========================================================================
@@ -3610,8 +3653,14 @@
       // Push to cloud so other players (including other guests) see it
       if (typeof window.sendChatToCloud === 'function') {
         const ok = await window.sendChatToCloud(payload);
-        if (!ok && !(typeof window.isCloudReady === 'function' && window.isCloudReady())) {
-          // silent — already shown locally
+        if (!ok) {
+          const cloud = typeof window.isCloudReady === 'function' && window.isCloudReady();
+          if (!cloud) {
+            showToast('Chat offline — Firebase hindi connected. Check config.', 'error');
+          } else {
+            const errMsg = window.__bh_chat_error || 'permission denied?';
+            showToast('Chat send failed: ' + errMsg, 'error');
+          }
         }
       }
     }
