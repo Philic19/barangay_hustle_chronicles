@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#facc15" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Barangay Hustle: Luzon Chronicles — Filipino life sim & street tycoon. Magtayo ng negosyo, magkampanya bilang Kapitan, at tuklasin ang buong Luzon." />
   <title>BARANGAY HUSTLE: Luzon Chronicles</title>
 
   <!-- Tailwind CSS -->
@@ -727,6 +731,10 @@
             class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
             🛒 Market
           </button>
+          <button onclick="setCategoryFilter('Farm')" id="cat-btn-Farm"
+            class="cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold text-zinc-700 hover:bg-amber-100 shrink-0 cursor-pointer">
+            🌾 Farm
+          </button>
         </div>
 
         <!-- Map View Switcher (Street / Town / Laguna / Luzon) -->
@@ -779,6 +787,12 @@
             class="komiks-btn bg-lime-200 hover:bg-lime-300 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
             <span class="text-base">📋</span>
             <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Quest</span>
+          </button>
+
+          <button onclick="openAchievementsModal()" title="Achievements & Title"
+            class="komiks-btn bg-yellow-100 hover:bg-yellow-200 px-2.5 py-2 rounded-xl flex flex-col items-center min-w-[54px] shrink-0">
+            <span class="text-base">🏆</span>
+            <span class="text-[9.5px] font-extrabold text-zinc-900 mt-0.5">Title</span>
           </button>
 
           <button onclick="openModal('bank')" title="Palawan / Rural Bank Vault"
@@ -884,24 +898,49 @@
     </div>
   </div>
 
-  <!-- Firebase Cloud Save + Email Account Persistence -->
+  <!-- Firebase Cloud Save + Live Presence + Real-time Chat -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, addDoc, onSnapshot, query, orderBy, limit, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ============================================================
+    //  PASTE YOUR FIREBASE CONFIG HERE (from Firebase Console)
+    //  Project Settings → Your apps → SDK setup and configuration
+    // ============================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDlLKtLR_24lnLBMfycCkVGcRz9XRFblew",
+      authDomain: "barangay-hustle.firebaseapp.com",
+      projectId: "barangay-hustle",
+      storageBucket: "barangay-hustle.firebasestorage.app",
+      messagingSenderId: "1030443508554",
+      appId: "1:1030443508554:web:b7f88ee9218fc6de2c57b3"
+    };
+    // Optional override from injected env (AI Studio / special hosts)
+    const resolvedConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+      ? JSON.parse(__firebase_config)
+      : FIREBASE_CONFIG;
 
     let db = null;
     let authUser = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'barangay-hustle-laguna';
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'barangay-hustle-luzon';
     let unsubscribeChat = null;
     let unsubscribePresence = null;
+    let presenceHeartbeat = null;
     const sessionPlayerId = 'plr-' + Math.random().toString(36).slice(2, 10);
+
+    function isConfigReady(cfg) {
+      return cfg && cfg.apiKey && !String(cfg.apiKey).includes('PASTE_');
+    }
 
     async function initCloudBackend() {
       try {
-        if (typeof __firebase_config === 'undefined') return;
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
+        if (!isConfigReady(resolvedConfig)) {
+          console.warn('[Barangay Hustle] Firebase config not set yet. Multiplayer offline.');
+          window.__bh_cloud_ready = false;
+          return;
+        }
+        const app = initializeApp(resolvedConfig);
         const auth = getAuth(app);
         db = getFirestore(app);
 
@@ -909,18 +948,20 @@
           const cred = await signInWithCustomToken(auth, __initial_auth_token);
           authUser = cred.user;
         } else {
+          // Guests AND registered players both use Anonymous Auth for presence/chat
           const cred = await signInAnonymously(auth);
           authUser = cred.user;
         }
 
-        if (typeof window.startChatListener === 'function') {
-          window.startChatListener();
-        }
-        if (typeof window.startOnlinePresenceListener === 'function') {
-          window.startOnlinePresenceListener();
-        }
+        window.__bh_cloud_ready = true;
+        console.log('[Barangay Hustle] Cloud online. UID:', authUser.uid);
+
+        if (typeof window.startChatListener === 'function') window.startChatListener();
+        if (typeof window.startOnlinePresenceListener === 'function') window.startOnlinePresenceListener();
+        startPresenceHeartbeat();
       } catch (err) {
-        console.warn('Cloud sync offline, using session fallback:', err);
+        window.__bh_cloud_ready = false;
+        console.warn('[Barangay Hustle] Cloud sync offline:', err);
       }
     }
 
@@ -928,6 +969,11 @@
       return (authUser && authUser.uid) ? authUser.uid : sessionPlayerId;
     };
 
+    window.isCloudReady = function() {
+      return !!(db && authUser && window.__bh_cloud_ready);
+    };
+
+    // ---------- LIVE PRESENCE (works for Guest + Email players) ----------
     window.startOnlinePresenceListener = function() {
       if (!db || !authUser) return;
       if (unsubscribePresence) unsubscribePresence();
@@ -937,7 +983,6 @@
         const now = Date.now();
         snapshot.forEach(d => {
           const data = d.data();
-          // Consider players active within the last 90 seconds
           if (data && (now - (data.lastSeen || 0)) < 90000) {
             list.push({ id: d.id, ...data });
           }
@@ -945,9 +990,7 @@
         if (typeof window.receiveLiveOnlinePlayers === 'function') {
           window.receiveLiveOnlinePlayers(list);
         }
-      }, (err) => {
-        console.warn('Online presence listener error:', err);
-      });
+      }, (err) => console.warn('Presence listener error:', err));
     };
 
     window.broadcastMyLivePresence = async function(presencePayload) {
@@ -965,6 +1008,71 @@
       }
     };
 
+    function startPresenceHeartbeat() {
+      if (presenceHeartbeat) clearInterval(presenceHeartbeat);
+      // Broadcast every 20s so other players see you even while idle
+      presenceHeartbeat = setInterval(() => {
+        if (typeof window.bhPushPresenceNow === 'function') {
+          window.bhPushPresenceNow();
+        }
+      }, 20000);
+      // Immediate first push
+      setTimeout(() => {
+        if (typeof window.bhPushPresenceNow === 'function') window.bhPushPresenceNow();
+      }, 1500);
+    }
+
+    // ---------- REAL-TIME CHAT (town + Luzon scope) ----------
+    window.startChatListener = function() {
+      if (!db || !authUser) return;
+      if (unsubscribeChat) unsubscribeChat();
+      // Single shared feed; client filters by town/scope
+      const chatCol = collection(db, 'artifacts', appId, 'public', 'data', 'chat_messages');
+      const q = query(chatCol, orderBy('createdAt', 'desc'), limit(80));
+      unsubscribeChat = onSnapshot(q, (snapshot) => {
+        const messages = [];
+        snapshot.forEach(d => {
+          const data = d.data();
+          if (data && data.text) {
+            messages.push({
+              id: d.id,
+              sender: data.sender || 'Player',
+              town: data.town || 'Luzon',
+              scope: data.scope || 'luzon',
+              text: data.text,
+              createdAt: data.createdAt?.toMillis?.() || data.ts || 0
+            });
+          }
+        });
+        // Oldest first for display
+        messages.reverse();
+        if (typeof window.receiveCloudChatMessages === 'function') {
+          window.receiveCloudChatMessages(messages);
+        }
+      }, (err) => console.warn('Chat listener error:', err));
+    };
+
+    window.sendChatToCloud = async function(payload) {
+      if (!db || !authUser) return false;
+      try {
+        const chatCol = collection(db, 'artifacts', appId, 'public', 'data', 'chat_messages');
+        await addDoc(chatCol, {
+          sender: payload.sender || 'Player',
+          town: payload.town || 'Luzon',
+          scope: payload.scope || 'town',
+          text: String(payload.text || '').slice(0, 160),
+          playerId: window.getSessionPlayerId(),
+          createdAt: serverTimestamp(),
+          ts: Date.now()
+        });
+        return true;
+      } catch (err) {
+        console.warn('Chat send failed:', err);
+        return false;
+      }
+    };
+
+    // ---------- ACCOUNT SAVE / LOAD ----------
     function emailToDocId(email) {
       return email.trim().toLowerCase().replace(/[^a-z0-9@._-]/g, '_');
     }
@@ -973,9 +1081,7 @@
       const normalized = email.trim().toLowerCase();
       try {
         const localRaw = localStorage.getItem('bh_save_' + normalized);
-        if (localRaw) {
-          return JSON.parse(localRaw);
-        }
+        if (localRaw) return JSON.parse(localRaw);
       } catch (e) {}
 
       if (!db || !authUser) return null;
@@ -1130,7 +1236,16 @@
       isKapitan: false,
       dailyQuestDone: false,
       lastQuestDay: 0,
-      achievements: []
+      achievements: [],
+      // New systems
+      farm: { planted: false, plantDay: 0, crop: null, ready: false },
+      rivalVotes: 22,
+      negosyoLevels: {},          // id -> level (1+)
+      title: 'Baguhang Diskarte',
+      tipsSeen: false,
+      totalEarned: 0,
+      totalTravelKm: 0,
+      npcsHelpedToday: 0
     };
 
     let pendingHometownId = state.hometownId;
@@ -1153,6 +1268,76 @@
 
     function hasGear(id) {
       return state.ownedGearIds.includes(id);
+    }
+
+    // =========================================================================
+    // TITLES, ACHIEVEMENTS, FIESTA, RIVAL, FARMING HELPERS
+    // =========================================================================
+    const TITLE_THRESHOLDS = [
+      { minLevel: 1, title: 'Baguhang Diskarte' },
+      { minLevel: 3, title: 'Diskarteng Kabataan' },
+      { minLevel: 5, title: 'Negosyanteng Probinsyano' },
+      { minLevel: 8, title: 'Hari ng Palengke' },
+      { minLevel: 12, title: 'Lakan ng Bayan' },
+      { minLevel: 18, title: 'Alagad ng Pag-unlad' }
+    ];
+
+    function refreshPlayerTitle() {
+      let t = 'Baguhang Diskarte';
+      for (const row of TITLE_THRESHOLDS) {
+        if (state.level >= row.minLevel) t = row.title;
+      }
+      if (state.isKapitan) t = 'Kapitan del Barangay';
+      if (state.ownedNegosyoIds.length >= 4) t = 'Negosyo Tycoon';
+      if (hasGear('jeepney') && state.ownedNegosyoIds.length >= 2) t = 'Jeepney Magnate';
+      state.title = t;
+    }
+
+    function unlockAchievement(id, label) {
+      if (state.achievements.includes(id)) return;
+      state.achievements.push(id);
+      showToast(`🏆 Achievement: ${label}`, 'success');
+      playUiChime('G5');
+      triggerAutoSave();
+    }
+
+    function checkAchievements() {
+      if (state.level >= 5) unlockAchievement('lvl5', 'Level 5 Hustler');
+      if (state.level >= 10) unlockAchievement('lvl10', 'Level 10 Veteran');
+      if (state.isKapitan) unlockAchievement('kapitan', 'Naging Kapitan');
+      if (state.ownedNegosyoIds.length >= 3) unlockAchievement('biz3', '3 Negosyo Empire');
+      if (hasGear('jeepney')) unlockAchievement('jeep', 'Sarao Owner');
+      if (state.stats.bayanihan >= 40) unlockAchievement('bayani', 'Bayanihan Hero');
+      if (state.totalEarned >= 50000) unlockAchievement('rich', 'First ₱50k Earned');
+      if (state.farm.ready === false && state.farm.planted) unlockAchievement('farmer', 'Unang Ani');
+    }
+
+    function getSeasonInfo() {
+      // Simple 4-season cycle based on dayCount (roughly)
+      const cycle = ((state.dayCount - 1) % 120);
+      if (cycle < 30) return { name: 'Dry Season', mult: 1.0, fiesta: null };
+      if (cycle < 60) return { name: 'Hot Season', mult: 0.95, fiesta: null };
+      if (cycle < 90) return { name: 'Rainy Season', mult: 1.1, fiesta: null };
+      return { name: 'Cool Season', mult: 1.05, fiesta: null };
+    }
+
+    function getActiveFiesta() {
+      const d = state.dayCount % 60;
+      if (d >= 10 && d <= 14) return { name: 'Town Fiesta', bonusVotes: 3, incomeMult: 1.35, desc: 'Masiglang pista! Mas mataas ang kita at boto.' };
+      if (d >= 35 && d <= 38) return { name: 'Harvest Festival', bonusVotes: 2, incomeMult: 1.25, desc: 'Anihan season — maganda ang presyo ng ani.' };
+      return null;
+    }
+
+    function getNegosyoLevel(id) {
+      return state.negosyoLevels[id] || 1;
+    }
+
+    function getNegosyoIncome(base, id) {
+      const lvl = getNegosyoLevel(id);
+      let income = Math.round(base * (1 + (lvl - 1) * 0.35));
+      const fiesta = getActiveFiesta();
+      if (fiesta) income = Math.round(income * fiesta.incomeMult);
+      return income;
     }
 
     function calcMeters(c1, c2) {
@@ -1292,6 +1477,34 @@
               run: () => { openModal('bank'); return false; }
             }
           ]
+        },
+        {
+          id: 'farm',
+          category: 'Farm',
+          emoji: '🌾',
+          name: `Bukid / Taniman (${h.specialty})`,
+          coords: [lng - 0.0028, lat + 0.0022],
+          desc: `Munting taniman sa ${h.name}. Magtanim, maghintay ng 1–2 araw, at anihin para kumita at tumaas ang Sipag.`,
+          actions: [
+            {
+              label: '🌱 Magtanim',
+              sub: '-10 Lakas • -₱120 binhi • Ani after 1–2 days',
+              energyCost: 10,
+              run: () => plantCrop()
+            },
+            {
+              label: '🚜 Anihin ang Pananim',
+              sub: 'Kumpunihin ang ready na ani',
+              energyCost: 8,
+              run: () => harvestCrop()
+            },
+            {
+              label: '📋 Tingnan ang Status ng Taniman',
+              sub: 'Check progress',
+              energyCost: 0,
+              run: () => { showFarmStatus(); return false; }
+            }
+          ]
         }
       ];
 
@@ -1312,6 +1525,7 @@
     function syncSharedWorldClock() {
       const nowSec = Math.floor(Date.now() / 1000);
       const totalGameMinutes = nowSec;
+      const prevDay = state.dayCount;
       state.minutesOfDay = totalGameMinutes % 1440;
       state.dayCount = Math.floor(totalGameMinutes / 1440) % 365 + 1;
       state.weatherIndex = Math.floor(totalGameMinutes / 360) % WEATHERS.length;
@@ -1320,18 +1534,21 @@
       if (clockEl) clockEl.textContent = formatClock(state.minutesOfDay);
 
       const w = WEATHERS[state.weatherIndex] || WEATHERS[0];
+      const season = getSeasonInfo();
+      const fiesta = getActiveFiesta();
       const wIcon = document.getElementById('weather-icon');
       const wLabel = document.getElementById('weather-label');
       const dLabel = document.getElementById('date-label');
-      if (wIcon) wIcon.textContent = w.icon;
-      if (wLabel) wLabel.textContent = w.label;
-      if (dLabel) dLabel.textContent = `Day ${state.dayCount}${state.email ? ' • ' + state.email : ' • Luzon Live'}`;
+      if (wIcon) wIcon.textContent = fiesta ? '🎉' : w.icon;
+      if (wLabel) wLabel.textContent = fiesta ? `${fiesta.name} • ${w.label}` : w.label;
+      if (dLabel) dLabel.textContent = `Day ${state.dayCount} • ${season.name}${fiesta ? ' • FIESTA' : ''}`;
 
       const currentHour = Math.floor(state.minutesOfDay / 60);
       if (lastHourNotified !== -1 && currentHour !== lastHourNotified) {
         const passive = getPassiveHourlyIncome();
         if (passive > 0) {
           state.cash += passive;
+          state.totalEarned = (state.totalEarned || 0) + passive;
           updateHUD();
           triggerAutoSave();
           showToast(`🏪 Hourly Negosyo Kita: +₱${passive.toLocaleString()}!`, 'success');
@@ -1342,6 +1559,15 @@
           updateHUD();
           showToast(`🏦 Daily Bank Interest: +₱${interest.toLocaleString()}!`, 'success');
         }
+        // Hourly light systems tick
+        if (typeof tickFarmAndRival === 'function') tickFarmAndRival();
+      }
+      // Day change
+      if (prevDay && prevDay !== state.dayCount) {
+        state.dailyQuestDone = false;
+        state.npcsHelpedToday = 0;
+        if (typeof tickFarmAndRival === 'function') tickFarmAndRival();
+        if (fiesta) showToast(`🎉 ${fiesta.name} nagsimula! ${fiesta.desc}`, 'success');
       }
       lastHourNotified = currentHour;
       updateAtmosphere();
@@ -2125,7 +2351,7 @@
         .sort((a, b) => a.dist - b.dist)
         .slice(0, 35);
 
-      const cats = ['ALL', 'School', 'Church', 'Bank', 'Kainan', 'City Hall', 'Market'];
+      const cats = ['ALL', 'School', 'Church', 'Bank', 'Kainan', 'City Hall', 'Market', 'Farm'];
       const tabsHtml = cats.map(c => `
         <button onclick="openNearbyRadarModal('${c}')"
           class="px-2 py-1 rounded-lg border border-zinc-900 text-[10.5px] font-extrabold cursor-pointer ${filterCat === c ? 'bg-zinc-900 text-amber-300' : 'bg-white hover:bg-amber-100'}">
@@ -2227,20 +2453,29 @@
         if (state.votes >= 100 && !state.isKapitan) {
           state.isKapitan = true;
           state.stats.bayanihan += 10;
+          unlockAchievement('kapitan', 'Naging Kapitan');
           showToast('🏆 IKAW NA ANG KAPITAN DEL BARANGAY! +15% Passive Income', 'success');
         }
         const pct = Math.min(100, Math.round((state.votes / 100) * 100));
+        const rivalPct = Math.min(100, Math.round((state.rivalVotes / 100) * 100));
         const statusText = state.isKapitan
           ? '🏆 Kasalukuyang Kapitan del Barangay. May +15% passive income at respeto sa buong bayan.'
-          : (state.votes >= 100 ? '🏆 Panalo ka na! I-claim ang titulo bilang Kapitan.' : 'Mag-speech sa Plaza, tumulong sa City Hall, o magpa-rally para makakuha ng 100 Boto!');
+          : (state.votes >= 100 ? '🏆 Panalo ka na! I-claim ang titulo bilang Kapitan.' : 'Mag-speech sa Plaza, tumulong sa City Hall, o magpa-rally. May rival kang kailangang talunin!');
         openCustomModal('🏛️ Barangay & City Halalan Race', `
           <div class="p-3 rounded-xl bg-amber-100 border-2 border-zinc-900 mb-3">
             <div class="flex justify-between text-xs font-extrabold mb-1">
-              <span>Kampanya ni ${escapeHtml(state.name)}</span>
-              <span>${state.votes} / 100 Boto ${state.isKapitan ? '• KAPITAN' : ''}</span>
+              <span>Ikaw: ${escapeHtml(state.name)}</span>
+              <span>${state.votes} Boto ${state.isKapitan ? '• KAPITAN' : ''}</span>
             </div>
-            <div class="w-full h-3 bg-white rounded-full overflow-hidden border-2 border-zinc-900">
+            <div class="w-full h-3 bg-white rounded-full overflow-hidden border-2 border-zinc-900 mb-2">
               <div class="h-full bg-rose-600" style="width:${pct}%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-extrabold text-zinc-600 mb-0.5">
+              <span>Rival Candidate</span>
+              <span>${state.rivalVotes} Boto</span>
+            </div>
+            <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border-2 border-zinc-900">
+              <div class="h-full bg-zinc-500" style="width:${rivalPct}%"></div>
             </div>
             <p class="text-[11px] text-zinc-700 font-semibold mt-2">${statusText}</p>
           </div>
@@ -2282,12 +2517,13 @@
       let total = 0;
       POIS.forEach(p => {
         if (p.negosyo && state.ownedNegosyoIds.includes(p.negosyo.id)) {
-          total += p.negosyo.hourlyIncome;
+          total += getNegosyoIncome(p.negosyo.hourlyIncome, p.negosyo.id);
         }
       });
       if (hasGear('jeepney')) total += 80;
       if (hasGear('smartphone')) total = Math.round(total * 1.25);
       if (state.isKapitan) total = Math.round(total * 1.15);
+      // Farm ready bonus is claimed manually, not passive
       return total;
     }
 
@@ -2299,7 +2535,9 @@
         state.level += 1;
         state.energy = state.maxEnergy;
         playUiChime('G5');
-        showToast(`⭐ LEVEL UP! Ikaw ay Level ${state.level} na!`, 'success');
+        refreshPlayerTitle();
+        showToast(`⭐ LEVEL UP! Ikaw ay Level ${state.level} na! (${state.title})`, 'success');
+        checkAchievements();
       }
       updateHUD();
       triggerAutoSave();
@@ -2310,7 +2548,8 @@
       setTxt('hud-level', state.level);
       setTxt('hud-name', state.name);
       const kapTitle = state.isKapitan ? 'Kapitan • ' : '';
-      setTxt('hud-title', `${kapTitle}${getCurrentLocationTown().name} • ${state.ownedNegosyoIds.length} Negosyo`);
+      refreshPlayerTitle();
+      setTxt('hud-title', `${state.title} • ${getCurrentLocationTown().name}`);
       setTxt('hud-cash', `₱${state.cash.toLocaleString()}`);
       setTxt('hud-passive', `+₱${getPassiveHourlyIncome().toLocaleString()} / hr`);
       setTxt('hud-energy-val', Math.round(state.energy));
@@ -2320,7 +2559,11 @@
       setTxt('stat-bayanihan', state.stats.bayanihan);
       setTxt('stat-sipag', state.stats.sipag);
       setTxt('stat-heat', `${state.stats.heat}%`);
-      setTxt('election-pill-title', state.isKapitan ? `🏆 Kapitan • ${state.votes} Boto` : `Halalan: ${state.votes} / 100 Boto`);
+      const rivalLead = state.votes - state.rivalVotes;
+      const elecText = state.isKapitan
+        ? `🏆 Kapitan • ${state.votes} Boto`
+        : `Halalan: ${state.votes} vs ${state.rivalVotes} (Rival)`;
+      setTxt('election-pill-title', elecText);
       // Heat visual warning
       document.body.classList.toggle('heat-high', state.stats.heat >= 60);
     }
@@ -2361,14 +2604,18 @@
       const negBanner = document.getElementById('explore-negosyo-banner');
       if (poi.negosyo) {
         negBanner.classList.remove('hidden');
-        document.getElementById('negosyo-name').textContent = poi.negosyo.name;
-        document.getElementById('negosyo-yield').textContent = `Earns +₱${poi.negosyo.hourlyIncome}/hr passive income`;
+        const lvl = getNegosyoLevel(poi.negosyo.id);
+        const income = getNegosyoIncome(poi.negosyo.hourlyIncome, poi.negosyo.id);
+        document.getElementById('negosyo-name').textContent = `${poi.negosyo.name} (Lv.${lvl})`;
+        document.getElementById('negosyo-yield').textContent = `Earns +₱${income}/hr passive income`;
         const buyBtn = document.getElementById('negosyo-buy-btn');
         const owned = state.ownedNegosyoIds.includes(poi.negosyo.id);
         if (owned) {
-          buyBtn.textContent = 'Owned ✓';
-          buyBtn.disabled = true;
-          buyBtn.className = 'bg-zinc-800 text-amber-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0';
+          const upCost = 1800 + lvl * 2200;
+          buyBtn.textContent = `Upgrade ₱${upCost.toLocaleString()}`;
+          buyBtn.disabled = false;
+          buyBtn.className = 'komiks-btn bg-amber-400 hover:bg-amber-300 text-zinc-900 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer';
+          buyBtn.onclick = () => upgradeNegosyo(poi);
         } else {
           buyBtn.textContent = `Buy ₱${poi.negosyo.cost.toLocaleString()}`;
           buyBtn.disabled = false;
@@ -2644,12 +2891,14 @@
       }
       state.cash -= poi.negosyo.cost;
       state.ownedNegosyoIds.push(poi.negosyo.id);
+      state.negosyoLevels[poi.negosyo.id] = 1;
       gainXP(60);
       playUiChime('G5');
       selectPOI(poi.id, false);
       updateHUD();
       triggerAutoSave();
-      showToast(`🏪 Nabili mo na ang ${poi.negosyo.name}! (+₱${poi.negosyo.hourlyIncome}/hr)`, 'success');
+      checkAchievements();
+      showToast(`🏪 Nabili mo na ang ${poi.negosyo.name}! (+₱${getNegosyoIncome(poi.negosyo.hourlyIncome, poi.negosyo.id)}/hr)`, 'success');
     }
 
     function buyGear(gearId) {
@@ -2693,25 +2942,165 @@
 
     function interactWithNPC(npc) {
       let bonusHtml = '';
+      state.npcsHelpedToday = (state.npcsHelpedToday || 0) + 1;
       if (npc.giftEnergy) {
         state.energy = Math.min(state.maxEnergy, state.energy + npc.giftEnergy);
+        state.stats.heat = Math.max(0, state.stats.heat - 3);
         updateHUD();
-        bonusHtml = `<div class="mt-2.5 p-2 rounded-lg bg-amber-100 border border-zinc-900 text-xs font-extrabold text-teal-800">🎁 Libreng Merienda mula kay ${npc.name}: +${npc.giftEnergy} Lakas!</div>`;
+        bonusHtml = `<div class="mt-2.5 p-2 rounded-lg bg-amber-100 border border-zinc-900 text-xs font-extrabold text-teal-800">🎁 Libreng Merienda mula kay ${npc.name}: +${npc.giftEnergy} Lakas! (−3 Heat)</div>`;
+      } else {
+        state.stats.bayanihan += 1;
+        bonusHtml = `<div class="mt-2.5 p-2 rounded-lg bg-teal-50 border border-zinc-900 text-xs font-extrabold text-teal-800">+1 Bayanihan sa pakikipag-usap</div>`;
       }
       openCustomModal(`${npc.emoji} ${npc.name} (${npc.role})`, `
         <p class="text-xs sm:text-sm font-semibold text-zinc-800 leading-relaxed">${npc.quote}</p>
         ${bonusHtml}
       `);
+      triggerAutoSave();
+    }
+
+    // ----- FARMING -----
+    function plantCrop() {
+      if (state.farm.planted && !state.farm.ready) {
+        showToast('May tanim ka pa. Hintayin mong mahinog.', 'info');
+        return false;
+      }
+      if (state.cash < 120) {
+        showToast('Kailangan ng ₱120 pambili ng binhi!', 'error');
+        return false;
+      }
+      state.cash -= 120;
+      state.farm = { planted: true, plantDay: state.dayCount, crop: getHometownObj(state.hometownId).specialty, ready: false };
+      state.stats.sipag += 1;
+      gainXP(12);
+      showToast(`🌱 Natanim ang ${state.farm.crop}! Bumalik sa loob ng 1–2 araw.`, 'success');
+      return true;
+    }
+
+    function harvestCrop() {
+      if (!state.farm.planted) {
+        showToast('Wala kang tanim ngayon.', 'info');
+        return false;
+      }
+      if (!state.farm.ready) {
+        showToast('Hindi pa ready ang ani. Maghintay pa ng 1 araw.', 'info');
+        return false;
+      }
+      const base = 380 + state.stats.sipag * 12;
+      const fiesta = getActiveFiesta();
+      const payout = fiesta ? Math.round(base * 1.3) : base;
+      state.cash += payout;
+      state.totalEarned += payout;
+      state.stats.sipag += 2;
+      state.farm = { planted: false, plantDay: 0, crop: null, ready: false };
+      gainXP(30);
+      unlockAchievement('farmer', 'Unang Ani / Magsasaka');
+      showToast(`🚜 Ani! +₱${payout.toLocaleString()} mula sa ${getHometownObj(state.hometownId).specialty}`, 'success');
+      return true;
+    }
+
+    function showFarmStatus() {
+      if (!state.farm.planted) {
+        openCustomModal('🌾 Status ng Taniman', `<p class="text-xs font-semibold">Walang tanim sa ngayon. Magtanim para kumita at tumaas ang Sipag!</p>`);
+        return;
+      }
+      const days = state.dayCount - state.farm.plantDay;
+      openCustomModal('🌾 Status ng Taniman', `
+        <div class="p-3 rounded-xl bg-lime-50 border-2 border-zinc-900 text-xs">
+          <div class="font-extrabold">Pananim: ${escapeHtml(state.farm.crop || 'Crop')}</div>
+          <div class="mt-1">Araw mula pagtatanim: <strong>${days}</strong></div>
+          <div class="mt-1">${state.farm.ready ? '✅ READY NA ANIHIN!' : '⏳ Hindi pa ready (kailangan ≥ 1 araw)'}</div>
+        </div>
+      `);
+    }
+
+    function tickFarmAndRival() {
+      // Farm readiness
+      if (state.farm.planted && !state.farm.ready) {
+        if (state.dayCount > state.farm.plantDay) {
+          state.farm.ready = true;
+          showToast('🌾 Ready na ang ani mo sa Bukid!', 'success');
+        }
+      }
+      // Rival slowly gains votes (pressure)
+      if (!state.isKapitan && Math.random() < 0.35) {
+        state.rivalVotes += 1 + (Math.random() < 0.3 ? 1 : 0);
+        if (state.rivalVotes > state.votes + 15 && Math.random() < 0.2) {
+          showToast('⚠️ Lumalakas ang rival candidate! Magkampanya ka na.', 'info');
+        }
+      }
+      // Natural heat decay
+      if (state.stats.heat > 0 && Math.random() < 0.4) {
+        state.stats.heat = Math.max(0, state.stats.heat - 2);
+      }
+    }
+
+    function upgradeNegosyo(poi) {
+      if (!poi || !poi.negosyo) return;
+      const id = poi.negosyo.id;
+      if (!state.ownedNegosyoIds.includes(id)) {
+        showToast('Hindi mo pag-aari ang negosyong ito.', 'error');
+        return;
+      }
+      const lvl = getNegosyoLevel(id);
+      const cost = 1800 + lvl * 2200;
+      if (state.cash < cost) {
+        showToast(`Kailangan ng ₱${cost.toLocaleString()} para i-upgrade!`, 'error');
+        return;
+      }
+      state.cash -= cost;
+      state.negosyoLevels[id] = lvl + 1;
+      gainXP(40);
+      showToast(`📈 Na-upgrade ang ${poi.negosyo.name} sa Level ${lvl + 1}!`, 'success');
+      selectPOI(poi.id, false);
+      updateHUD();
+      triggerAutoSave();
+    }
+
+    function openAchievementsModal() {
+      const list = state.achievements.length
+        ? state.achievements.map(a => `<div class="p-2 rounded-lg bg-amber-50 border border-zinc-900 text-xs font-extrabold">🏆 ${escapeHtml(a)}</div>`).join('')
+        : '<div class="text-xs text-zinc-600">Wala pang achievement. Maglaro pa!</div>';
+      openCustomModal('🏆 Achievements', `
+        <div class="mb-2 text-[11px] font-bold text-zinc-600">Title: <span class="text-teal-800">${escapeHtml(state.title)}</span></div>
+        <div class="flex flex-col gap-1.5 max-h-60 overflow-y-auto">${list}</div>
+        <div class="mt-3 p-2 rounded-lg bg-zinc-100 text-[10px] font-semibold">Total Earned: ₱${(state.totalEarned || 0).toLocaleString()} • Level ${state.level}</div>
+      `);
+    }
+
+    function showNewPlayerTips() {
+      if (state.tipsSeen) return;
+      state.tipsSeen = true;
+      openCustomModal('💡 Quick Tips – Barangay Hustle', `
+        <ol class="text-xs font-semibold text-zinc-800 space-y-2 list-decimal pl-4">
+          <li>Pumunta sa <strong>Plaza</strong> at mag-Speech para sa Boto.</li>
+          <li>Bumili ng <strong>Negosyo</strong> (Kwek-kwek, Stall, Tapsilogan) para sa passive income.</li>
+          <li>Gamitin ang <strong>🎲 Diskarte!</strong> at <strong>📋 Quest</strong> araw-araw.</li>
+          <li>Magtanim sa <strong>🌾 Bukid</strong> at anihin pagkatapos ng 1 araw.</li>
+          <li>Bumili ng <strong>Tricycle / Jeepney</strong> para libre at mabilis ang byahe.</li>
+          <li>Jagaang mababa ang <strong>Heat</strong> — mataas = multa ng Tanod.</li>
+          <li>Target: 100 Boto para maging <strong>Kapitan</strong> (+15% kita).</li>
+        </ol>
+        <button onclick="closeModal()" class="komiks-btn mt-3 w-full bg-amber-400 font-extrabold py-2 rounded-xl text-xs">Naintindihan!</button>
+      `);
+      triggerAutoSave();
     }
 
     function sleepAtHome() {
       const passive = getPassiveHourlyIncome();
       state.energy = state.maxEnergy;
-      if (passive > 0) state.cash += passive;
+      if (passive > 0) {
+        state.cash += passive;
+        state.totalEarned += passive;
+      }
+      // Small heat reduction when resting
+      state.stats.heat = Math.max(0, state.stats.heat - 5);
+      tickFarmAndRival();
       updateHUD();
       triggerAutoSave();
       playUiChime('E5');
       showToast(`🛏️ Full Lakas (${state.maxEnergy}) na ulit!${passive > 0 ? ` +₱${passive.toLocaleString()} Negosyo kita!` : ''}`, 'success');
+      checkAchievements();
     }
 
     function checkHeatConsequences() {
@@ -3044,6 +3433,7 @@
     function enterWorldFromAuth() {
       document.getElementById('auth-screen').classList.add('hidden');
       applyHometownToWorld(state.hometownId, true);
+      setTimeout(() => { if (typeof showNewPlayerTips === 'function') showNewPlayerTips(); }, 800);
     }
 
     function renderHometownGrid() {
@@ -3070,6 +3460,7 @@
       applyHometownToWorld(pendingHometownId, true);
       triggerAutoSave();
       showToast(`🏡 Maligayang pagdating sa ${getHometownObj(pendingHometownId).name}!`, 'success');
+      setTimeout(() => { if (typeof showNewPlayerTips === 'function') showNewPlayerTips(); }, 900);
     }
 
     function applyHometownToWorld(hometownId, movePlayer = true) {
@@ -3089,19 +3480,48 @@
       selectPOI('plaza', false);
       updateHUD();
       refreshChatChannelUI();
+      // Announce presence so other players (and guests) can see you
+      setTimeout(() => {
+        if (typeof window.bhPushPresenceNow === 'function') window.bhPushPresenceNow();
+      }, 1200);
     }
 
     // =========================================================================
     // 7. TAMBAYAN CHAT & CHILL LO-FI AUDIO (TONE.JS)
     // =========================================================================
     let chatScope = 'town';
-    const localChatHistory = [
+    // Fallback local history (used when cloud is offline)
+    let localChatHistory = [
       { sender: 'Kuya Jun', town: 'Rizal, Laguna', scope: 'town', text: 'Magandang araw mga kababayan! Ingat sa byahe!' }
     ];
+    let cloudChatMessages = []; // synced from Firestore
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     }
+
+    // Called by Firebase module when new chat messages arrive
+    window.receiveCloudChatMessages = function(messages) {
+      cloudChatMessages = Array.isArray(messages) ? messages : [];
+      renderChatMessages();
+    };
+
+    // Heartbeat presence — works for Guest AND logged-in players
+    window.bhPushPresenceNow = function() {
+      if (typeof window.broadcastMyLivePresence !== 'function') return;
+      // Only push when actually in the world (auth screen hidden)
+      const authScreen = document.getElementById('auth-screen');
+      if (authScreen && !authScreen.classList.contains('hidden')) return;
+      window.broadcastMyLivePresence({
+        name: state.name || 'Guest Player',
+        level: state.level || 1,
+        hometownId: state.hometownId,
+        townName: (typeof getCurrentLocationTown === 'function' ? getCurrentLocationTown().name : 'Luzon'),
+        coords: state.playerCoords,
+        isTraveling: !!state.isTraveling,
+        isGuest: !state.email
+      });
+    };
 
     function toggleChatDrawer(forceState) {
       const drawer = document.getElementById('chat-drawer');
@@ -3129,17 +3549,39 @@
     function refreshChatChannelUI() {
       const town = getCurrentLocationTown().name;
       const titleEl = document.getElementById('chat-header-title');
+      const subEl = document.getElementById('chat-header-sub');
       if (titleEl) {
         titleEl.textContent = chatScope === 'town' ? `Tambayan: ${town}` : 'Tambayan: Buong Luzon';
       }
+      if (subEl) {
+        const cloud = typeof window.isCloudReady === 'function' && window.isCloudReady();
+        subEl.textContent = cloud
+          ? (chatScope === 'town' ? 'Live chat sa mga player sa bayang ito' : 'Live chat sa lahat ng Luzon players')
+          : 'Offline mode — local chat only (set Firebase config)';
+      }
+    }
+
+    function getActiveChatFeed() {
+      // Prefer cloud messages when available
+      if (cloudChatMessages.length > 0) return cloudChatMessages;
+      return localChatHistory;
     }
 
     function renderChatMessages() {
       const list = document.getElementById('chat-messages-list');
       if (!list) return;
       const town = getCurrentLocationTown().name;
-      const filtered = localChatHistory.filter(m => chatScope === 'luzon' || m.town === town || m.scope === 'luzon');
-      list.innerHTML = filtered.map(m => `
+      const feed = getActiveChatFeed();
+      const filtered = feed.filter(m => {
+        if (chatScope === 'luzon') return true;
+        // Town channel: same town OR explicitly town-scoped messages from this town
+        return m.town === town || (m.scope === 'town' && m.town === town);
+      });
+      // Keep last 50
+      const shown = filtered.slice(-50);
+      list.innerHTML = shown.length === 0
+        ? `<div class="text-center text-[11px] font-bold text-zinc-500 py-6">Wala pang chat. Mag-send ng "Kamusta!"</div>`
+        : shown.map(m => `
         <div class="p-2 rounded-xl border border-zinc-900/20 bg-white text-xs">
           <div class="flex items-center justify-between gap-1">
             <span class="font-extrabold text-teal-800">${escapeHtml(m.sender)}</span>
@@ -3151,16 +3593,27 @@
       list.scrollTop = list.scrollHeight;
     }
 
-    function postChatText(text) {
+    async function postChatText(text) {
       const clean = String(text || '').trim();
       if (!clean) return;
-      localChatHistory.push({
-        sender: state.name || 'Player',
+      const payload = {
+        sender: state.name || 'Guest',
         town: getCurrentLocationTown().name,
         scope: chatScope,
         text: clean
-      });
+      };
+      // Always keep local copy for instant feedback
+      localChatHistory.push(payload);
+      if (localChatHistory.length > 100) localChatHistory = localChatHistory.slice(-80);
       renderChatMessages();
+
+      // Push to cloud so other players (including other guests) see it
+      if (typeof window.sendChatToCloud === 'function') {
+        const ok = await window.sendChatToCloud(payload);
+        if (!ok && !(typeof window.isCloudReady === 'function' && window.isCloudReady())) {
+          // silent — already shown locally
+        }
+      }
     }
 
     function sendQuickChat(phrase) {
@@ -3283,7 +3736,15 @@
             playerCoords: state.playerCoords,
             isKapitan: state.isKapitan,
             dailyQuestDone: state.dailyQuestDone,
-            lastQuestDay: state.lastQuestDay
+            lastQuestDay: state.lastQuestDay,
+            achievements: state.achievements,
+            farm: state.farm,
+            rivalVotes: state.rivalVotes,
+            negosyoLevels: state.negosyoLevels,
+            title: state.title,
+            tipsSeen: state.tipsSeen,
+            totalEarned: state.totalEarned,
+            totalTravelKm: state.totalTravelKm
           });
         }
       }, 600);
