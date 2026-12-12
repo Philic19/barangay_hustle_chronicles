@@ -936,8 +936,9 @@
     async function initCloudBackend() {
       try {
         if (!isConfigReady(resolvedConfig)) {
-          console.warn('[Barangay Hustle] Firebase config not set yet. Multiplayer offline.');
           window.__bh_cloud_ready = false;
+          window.__bh_cloud_error = 'Firebase config missing (apiKey not set)';
+          console.warn('[Barangay Hustle]', window.__bh_cloud_error);
           return;
         }
         const app = initializeApp(resolvedConfig);
@@ -954,6 +955,7 @@
         }
 
         window.__bh_cloud_ready = true;
+        window.__bh_cloud_error = '';
         console.log('[Barangay Hustle] Cloud online. UID:', authUser.uid);
 
         if (typeof window.startChatListener === 'function') window.startChatListener();
@@ -961,6 +963,7 @@
         startPresenceHeartbeat();
       } catch (err) {
         window.__bh_cloud_ready = false;
+        window.__bh_cloud_error = String(err?.code || '') + ' ' + String(err?.message || err);
         console.warn('[Barangay Hustle] Cloud sync offline:', err);
       }
     }
@@ -3524,9 +3527,11 @@
         if (cloud) {
           showToast('🟢 Multiplayer online — chat & live players active', 'success');
         } else {
-          showToast('🟡 Multiplayer offline — local only. Check Firebase setup.', 'info');
+          const err = window.__bh_cloud_error || 'Firebase not connected';
+          showToast('🟡 Offline: ' + err, 'error');
+          console.warn('[Barangay Hustle] Offline reason:', err);
         }
-      }, 1500);
+      }, 2000);
     }
 
     // =========================================================================
