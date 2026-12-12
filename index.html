@@ -1288,7 +1288,7 @@
     let NPCS = [];
 
     function rebuildCombinedPOIs() {
-      // Remove duplicate/placeholder town pins once verified OpenStreetMap buildings are loaded in the area!
+      // Keep verified Town Plaza, Market, Farm & Bus Terminal anchors; real Schools, Churches, Banks & Kainan appear cleanly on click or via Category Filter
       const hasRealTownData = dynamicOsmPOIs.length > 0;
       const filteredBase = hasRealTownData
         ? BASE_POIS.filter(b => !['church', 'school', 'hall', 'eatery'].includes(b.id))
@@ -1296,7 +1296,7 @@
 
       const merged = [...filteredBase];
       for (const dyn of dynamicOsmPOIs) {
-        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 10);
+        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 12);
         if (!tooClose) {
           merged.push(dyn);
         }
@@ -1314,14 +1314,20 @@
       if (activeBtn) {
         activeBtn.className = 'cat-pill px-2 py-1 rounded-lg text-[10.5px] font-extrabold bg-zinc-900 text-amber-300 shrink-0 cursor-pointer';
       }
-      if (map) renderPOIMarkers();
+      if (map) {
+        const c = map.getCenter();
+        fetchAllRealMapBuildingsAround([c.lng, c.lat]);
+        renderPOIMarkers();
+      }
     }
 
-    // Smart Direct-Building Lookup: clicking directly on ANY building/icon on the map identifies what's right under your tap!
+    // Instant Reverse-Building Lookup: tapping ANY icon/label drawn on the map (e.g. San Pablo Cathedral, BDO, Liceo, Barangay Hall) reads that exact spot!
     async function inspectExactBuildingAt(lngLat) {
-      // First check if a known verified POI is within 38m of the exact click
+      const [lng, lat] = lngLat;
+
+      // 1. Check if a known POI is within 24m of the exact click
       let nearest = null;
-      let nearestDist = 38;
+      let nearestDist = 24;
       for (const p of POIS) {
         const d = calcMeters(lngLat, p.coords);
         if (d < nearestDist) {
@@ -1334,13 +1340,44 @@
         return;
       }
 
-      // Query OpenStreetMap right at the clicked spot (around:35m) so tapping any School/Church/Bank/Kainan icon on the map opens it immediately!
-      const [lng, lat] = lngLat;
+      // 2. Instant Nominatim Reverse Lookup at Zoom 18 (pinpoints the exact building/POI under your click!)
+      try {
+        const nomUrl = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+        const nomRes = await fetch(nomUrl, { headers: { 'Accept-Language': 'en' } });
+        if (nomRes.ok) {
+          const nom = await nomRes.json();
+          const placeName = nom.name || nom.address?.amenity || nom.address?.building || nom.address?.shop || '';
+          if (placeName) {
+            const syntheticEl = {
+              type: nom.osm_type || 'node',
+              id: nom.osm_id || Date.now(),
+              tags: {
+                name: placeName,
+                amenity: nom.category === 'amenity' ? nom.type : '',
+                shop: nom.category === 'shop' ? nom.type : '',
+                office: nom.category === 'office' ? nom.type : '',
+                building: nom.category === 'building' ? nom.type : ''
+              }
+            };
+            const matched = createDynamicPoiFromOsmElement(syntheticEl, lng, lat);
+            if (matched) {
+              if (!POIS.some(p => p.id === matched.id)) {
+                POIS.push(matched);
+                renderPOIMarkers();
+              }
+              selectPOI(matched.id, false);
+              return;
+            }
+          }
+        }
+      } catch (e) {}
+
+      // 3. Overpass 45m radius check as secondary lookup
       try {
         const q = `[out:json][timeout:8];(
-          node["name"](around:35,${lat},${lng});
-          way["name"](around:35,${lat},${lng});
-        );out center 8;`;
+          node["name"](around:45,${lat},${lng});
+          way["name"](around:45,${lat},${lng});
+        );out center 6;`;
         const res = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: q });
         if (res.ok) {
           const data = await res.json();
@@ -1362,7 +1399,7 @@
         }
       } catch (e) {}
 
-      // Fallback custom street waypoint if tapped on an open road/park
+      // 4. Open street waypoint if tapped on an empty road
       state.customDestinationPoi = {
         id: 'custom-pin',
         category: 'Kalye',
