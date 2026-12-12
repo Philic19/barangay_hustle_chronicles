@@ -878,12 +878,12 @@
         desc: 'City of Seven Lakes! Sentro ng komersyo, buko pie, at masiglang palengke.',
         center: [121.3257, 14.0700],
         plaza: [121.3257, 14.0700],
-        church: [121.3248, 14.0713],
-        school: [121.3235, 14.0724],
-        market: [121.3237, 14.0684],
-        hall: [121.3266, 14.0716],
-        eatery: [121.3272, 14.0692],
-        farm: [121.3338, 14.0768]
+        church: [121.3274, 14.0691], // San Pablo Cathedral exact building
+        school: [121.3237, 14.0715], // San Pablo Central Elementary School exact building
+        market: [121.3237, 14.0684], // San Pablo Public Market
+        hall: [121.3266, 14.0716],   // San Pablo City Hall
+        eatery: [121.3252, 14.0696], // Plaza Eatery Row
+        farm: [121.3338, 14.0768]    // Sampaloc Lake Tilapia & Agri
       },
       {
         id: 'manila-ncr',
@@ -1067,7 +1067,9 @@
     let lastProcessedEpochMinute = null;
     let worldClockInterval = null;
     let saveDebounceTimer = null;
-    const osmAlignedCache = {};
+    let dynamicOsmPOIs = [];
+    let osmFetchDebounce = null;
+    const osmAreaCache = {};
 
     function hasGear(gearId) {
       return Array.isArray(state.ownedGearIds) && state.ownedGearIds.includes(gearId);
@@ -1121,17 +1123,31 @@
     }
 
     // =========================================================================
-    // 3. LOCAL POIS & NPCS (DYNAMICALLY ANCHORED TO CHOSEN LUZON TOWN)
+    // 3. LOCAL POIS & NPCS (DYNAMICALLY ANCHORED + FULL REAL MAP OVERPASS SYNC)
     // =========================================================================
+    let BASE_POIS = [];
     let POIS = [];
     let NPCS = [];
+
+    function rebuildCombinedPOIs() {
+      // Combine core town hubs with every real-world Church, School, Kainan, Market, Hospital & Bank visible in the area
+      const merged = [...BASE_POIS];
+      for (const dyn of dynamicOsmPOIs) {
+        const tooClose = merged.some(existing => calcMeters(existing.coords, dyn.coords) < 28);
+        if (!tooClose) {
+          merged.push(dyn);
+        }
+      }
+      POIS = merged;
+      if (map) renderPOIMarkers();
+    }
 
     function buildPOIsForHometown(hometownId) {
       const h = getHometownObj(hometownId);
       const shortName = h.name.split(',')[0];
       CONFIG.startCoords = [...h.center];
 
-      POIS = [
+      BASE_POIS = [
         {
           id: 'plaza',
           name: `Town Plaza, ${shortName}`,
@@ -1208,7 +1224,7 @@
         },
         {
           id: 'school',
-          name: `${shortName} School & TESDA`,
+          name: `${shortName} Central School`,
           emoji: '🎓',
           coords: [...h.school],
           desc: `Paaralan at vocational training center ng ${shortName}. Mag-aral para tumaas ang Diskarte.`,
@@ -1347,7 +1363,7 @@
           emoji: '🧢',
           bg: '#fde047',
           coords: [h.plaza[0] - 0.0008, h.plaza[1] + 0.0007],
-          quote: `"Ingat sa byahe dito sa ${shortName}, boss! Pwede mo ring pindutin kahit saang kalye sa mapa para maglakad papunta roon!"`,
+          quote: `"Ingat sa byahe dito sa ${shortName}, boss! Lahat ng nakikita mong Church, School, at Kainan sa mapa ay pwede mong puntahan!"`,
           giftEnergy: 10
         },
         {
@@ -1367,29 +1383,241 @@
           emoji: '🕶️',
           bg: '#a5f3fc',
           coords: [h.hall[0] + 0.0008, h.hall[1] + 0.0005],
-          quote: `"Mag-ipon ka ng 100 Boto at bumisita sa Simbahan para manatiling mataas ang Bayanihan mo!"`,
+          quote: `"Mag-ipon ka ng 100 Boto at bumisita sa kahit aling Simbahan sa mapa para manatiling mataas ang Bayanihan mo!"`,
           giftEnergy: 0
         }
       ];
 
-      // Snap markers directly to actual OpenStreetMap schools, churches, markets & townhalls in the town!
-      snapPOIsToRealOpenStreetMapBuildings(hometownId);
+      POIS = [...BASE_POIS];
+      fetchAllRealMapBuildingsAround(h.center);
     }
 
-    // Queries OpenStreetMap Overpass API so Schools, Churches, Markets, and Town Halls sit on their exact real buildings
-    async function snapPOIsToRealOpenStreetMapBuildings(hometownId) {
-      const h = getHometownObj(hometownId);
-      if (osmAlignedCache[hometownId]) {
-        applySnappedCoords(osmAlignedCache[hometownId]);
+    // Converts any named OpenStreetMap building/place on the map into an authentic, clickable RPG location!
+    function createDynamicPoiFromOsmElement(el, cLon, cLat) {
+      const tags = el.tags || {};
+      const realName = tags.name || tags['name:en'] || tags['name:tl'];
+      if (!realName) return null;
+
+      const amenity = tags.amenity || '';
+      const shop = tags.shop || '';
+      const id = `osm-${el.type}-${el.id}`;
+      const coords = [cLon, cLat];
+
+      // 1. CHURCH / PLACE OF WORSHIP (Simbahan, Cathedral, Chapel)
+      if (amenity === 'place_of_worship' || /church|cathedral|chapel|parish|simbahan/i.test(realName)) {
+        return {
+          id,
+          name: realName,
+          emoji: '⛪',
+          sacred: true,
+          coords,
+          desc: `Tunay na simbahan/sambahan sa mapa (${realName}). Dito pwedeng magdasal, magpababa ng Heat, at tumulong sa parokya.`,
+          actions: [
+            {
+              label: `🕯️ Magdasal sa ${realName}`,
+              sub: 'Free • +15 Lakas • +3 Bayanihan • -15% Heat',
+              energyCost: 0,
+              timeMins: 20,
+              run: () => {
+                state.energy = Math.min(state.maxEnergy, state.energy + 15);
+                state.stats.bayanihan += 3;
+                state.stats.heat = Math.max(0, state.stats.heat - 15);
+                gainXP(20);
+                showToast(`🕯️ Nagdasal ka sa ${realName}! (+15 Lakas, +3 Bayanihan)`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      // 2. SCHOOL / COLLEGE / UNIVERSITY (Paaralan, Elementary, High School, Liceo, College)
+      if (amenity === 'school' || amenity === 'college' || amenity === 'university' || /school|college|academy|liceo|university|paaralan/i.test(realName)) {
+        return {
+          id,
+          name: realName,
+          emoji: '🎓',
+          coords,
+          desc: `Tunay na paaralan sa mapa (${realName}). Mag-aral dito para tumaas ang iyong Diskarte at XP.`,
+          actions: [
+            {
+              label: `📚 Mag-Aral at Kumuha ng Short Course`,
+              sub: '-₱120 Tuition • -10 Lakas • +4 Diskarte',
+              energyCost: 10,
+              timeMins: 45,
+              run: () => {
+                if (state.cash < 120) { showToast('Kulang ang ₱120 para sa klase.', 'error'); return false; }
+                state.cash -= 120;
+                state.stats.diskarte += 4;
+                gainXP(35);
+                showToast(`🎓 Nag-aral ka sa ${realName}! (+4 Diskarte)`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      // 3. EATERY / RESTAURANT / FAST FOOD / CAFE (Kainan, Jollibee, McDo, Cafe, Tapsilogan)
+      if (amenity === 'restaurant' || amenity === 'fast_food' || amenity === 'cafe' || amenity === 'food_court') {
+        const mealCost = amenity === 'cafe' ? 75 : 110;
+        const energyGain = amenity === 'cafe' ? 35 : 55;
+        return {
+          id,
+          name: realName,
+          emoji: amenity === 'cafe' ? '☕' : '🍽️',
+          coords,
+          desc: `Tunay na kainan sa mapa (${realName}). Kumain dito para mabawi ang Lakas o mag-part-time crew!`,
+          negosyo: { id: `${id}-franchise`, name: `${realName} Franchise Share`, cost: 6500, hourlyIncome: 580 },
+          actions: [
+            {
+              label: `🍲 Kumain / Mag-Kape sa ${realName}`,
+              sub: `-₱${mealCost} Cash • +${energyGain} Lakas`,
+              energyCost: 0,
+              timeMins: 20,
+              run: () => {
+                if (state.cash < mealCost) { showToast(`Kulang ang ₱${mealCost} pambayad.`, 'error'); return false; }
+                state.cash -= mealCost;
+                state.energy = Math.min(state.maxEnergy, state.energy + energyGain);
+                showToast(`😋 Busog sa ${realName}! +${energyGain} Lakas!`, 'success');
+              }
+            },
+            {
+              label: '🧑‍🍳 Mag-Part-Time Crew / Barista',
+              sub: '+₱260+ Cash • -14 Lakas • +2 Sipag',
+              energyCost: 14,
+              timeMins: 45,
+              run: () => {
+                const pay = 260 + state.stats.sipag * 10;
+                state.cash += pay;
+                state.stats.sipag += 2;
+                gainXP(25);
+                showToast(`💵 Kumita ka ng ₱${pay} sa ${realName}!`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      // 4. HOSPITAL / CLINIC / PHARMACY (Ospital, Botika, Pharmacy)
+      if (amenity === 'hospital' || amenity === 'clinic' || amenity === 'pharmacy' || /hospital|clinic|pharmacy|drug|botika/i.test(realName)) {
+        return {
+          id,
+          name: realName,
+          emoji: '🏥',
+          coords,
+          desc: `Health center / botika sa mapa (${realName}). Bumili ng vitamins para mapuno ang Lakas.`,
+          actions: [
+            {
+              label: '💊 Bumili ng Vitamins & Energy Tonic',
+              sub: '-₱130 Cash • +65 Lakas',
+              energyCost: 0,
+              timeMins: 10,
+              run: () => {
+                if (state.cash < 130) { showToast('Kulang ang ₱130 para sa vitamins.', 'error'); return false; }
+                state.cash -= 130;
+                state.energy = Math.min(state.maxEnergy, state.energy + 65);
+                showToast(`💪 Gumaling ang pakiramdam mo sa ${realName}! +65 Lakas`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      // 5. BANK / ATM (BDO, BPI, PNB, RCBC, Landbank)
+      if (amenity === 'bank' || /bdo|bpi|pnb|rcbc|landbank|metrobank|chinabank|bank/i.test(realName)) {
+        return {
+          id,
+          name: realName,
+          emoji: '🏦',
+          coords,
+          desc: `Tunay na bangko sa mapa (${realName}). Dito pwedeng mag-deposit at mag-withdraw ng ipon.`,
+          actions: [
+            {
+              label: '💳 Buksan ang Bank Account & Vault',
+              sub: 'Mag-deposit o mag-withdraw ng ipon (+2%/day)',
+              energyCost: 0,
+              timeMins: 5,
+              run: () => {
+                openModal('bank');
+                return false;
+              }
+            }
+          ]
+        };
+      }
+
+      // 6. BARANGAY HALL / TOWN HALL / GOVERNMENT
+      if (amenity === 'townhall' || amenity === 'community_centre' || /barangay|city hall|municipal/i.test(realName)) {
+        return {
+          id,
+          name: realName,
+          emoji: '🏢',
+          coords,
+          desc: `Tanggapan ng lokal na pamahalaan (${realName}). Dito pwedeng tumulong sa mga kababayan at mangampanya.`,
+          actions: [
+            {
+              label: '🤝 Mag-Volunteer sa Community Desk',
+              sub: 'Free • -12 Lakas • +4 Bayanihan & +5 Boto',
+              energyCost: 12,
+              timeMins: 30,
+              run: () => {
+                state.stats.bayanihan += 4;
+                state.votes += 5;
+                gainXP(25);
+                showToast(`🏛️ Nag-volunteer ka sa ${realName}! (+5 Boto)`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      // 7. MARKET / SUPERMARKET / MALL / STORE
+      if (amenity === 'marketplace' || shop === 'supermarket' || shop === 'mall' || shop === 'convenience') {
+        return {
+          id,
+          name: realName,
+          emoji: '🛒',
+          coords,
+          desc: `Pamilihan / tindahan sa mapa (${realName}). Pwede kang mag-resell ng paninda o mag-invest!`,
+          negosyo: { id: `${id}-shop`, name: `${realName} Supply Kiosk`, cost: 4200, hourlyIncome: 370 },
+          actions: [
+            {
+              label: '📦 Mag-Deliver at Mag-Stock ng Paninda',
+              sub: '+₱310+ Cash • -15 Lakas • +2 Sipag',
+              energyCost: 15,
+              timeMins: 40,
+              run: () => {
+                const pay = 310 + state.stats.sipag * 10;
+                state.cash += pay;
+                state.stats.sipag += 2;
+                gainXP(25);
+                showToast(`🛒 Kumita ka ng ₱${pay} sa ${realName}!`, 'success');
+              }
+            }
+          ]
+        };
+      }
+
+      return null;
+    }
+
+    // Fetches all real named Schools, Churches, Restaurants/Cafes, Banks, Hospitals & Halls around the current map center
+    async function fetchAllRealMapBuildingsAround(centerLngLat) {
+      const [lng, lat] = centerLngLat;
+      const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+      if (osmAreaCache[cacheKey]) {
+        dynamicOsmPOIs = osmAreaCache[cacheKey];
+        alignBasePoisToDynamicMatches();
+        rebuildCombinedPOIs();
         return;
       }
 
-      const [lng, lat] = h.center;
-      const radius = 1400;
-      const query = `[out:json][timeout:10];(
-        node["amenity"~"school|place_of_worship|townhall|marketplace"](around:${radius},${lat},${lng});
-        way["amenity"~"school|place_of_worship|townhall|marketplace"](around:${radius},${lat},${lng});
-      );out center 25;`;
+      const radius = 1100;
+      const query = `[out:json][timeout:12];(
+        node["name"]["amenity"~"place_of_worship|school|college|university|restaurant|fast_food|cafe|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+        way["name"]["amenity"~"place_of_worship|school|college|university|restaurant|fast_food|cafe|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+        node["name"]["shop"~"supermarket|mall|convenience"](around:${radius},${lat},${lng});
+        way["name"]["shop"~"supermarket|mall|convenience"](around:${radius},${lat},${lng});
+      );out center 80;`;
 
       try {
         const res = await fetch('https://overpass-api.de/api/interpreter', {
@@ -1397,54 +1625,59 @@
           body: query
         });
         const data = await res.json();
-        if (!data.elements || data.elements.length === 0) return;
+        if (!data.elements) return;
 
-        const pickNearest = (amenityType, fallbackLngLat) => {
-          let best = null;
-          let bestDist = Infinity;
-          for (const el of data.elements) {
-            if (el.tags?.amenity !== amenityType) continue;
-            const cLat = el.lat ?? el.center?.lat;
-            const cLon = el.lon ?? el.center?.lon;
-            if (typeof cLat !== 'number' || typeof cLon !== 'number') continue;
-            const candidate = [cLon, cLat];
-            const d = calcMeters(fallbackLngLat, candidate);
-            if (d < bestDist) {
-              bestDist = d;
-              best = candidate;
-            }
-          }
-          return best;
-        };
-
-        const snapped = {
-          school: pickNearest('school', h.school),
-          church: pickNearest('place_of_worship', h.church || h.plaza),
-          hall: pickNearest('townhall', h.hall),
-          market: pickNearest('marketplace', h.market)
-        };
-
-        osmAlignedCache[hometownId] = snapped;
-        if (state.hometownId === hometownId) {
-          applySnappedCoords(snapped);
+        const parsed = [];
+        for (const el of data.elements) {
+          const cLat = el.lat ?? el.center?.lat;
+          const cLon = el.lon ?? el.center?.lon;
+          if (typeof cLat !== 'number' || typeof cLon !== 'number') continue;
+          const poiObj = createDynamicPoiFromOsmElement(el, cLon, cLat);
+          if (poiObj) parsed.push(poiObj);
         }
+
+        // Prioritize Churches & Schools first, then eateries, banks, hospitals, shops (up to 45 real places so map stays clean & fast)
+        parsed.sort((a, b) => {
+          const prio = (p) => (p.emoji === '⛪' || p.emoji === '🎓') ? 0 : (p.emoji === '🍽️' || p.emoji === '☕') ? 1 : 2;
+          return prio(a) - prio(b);
+        });
+
+        const limited = parsed.slice(0, 45);
+        osmAreaCache[cacheKey] = limited;
+        dynamicOsmPOIs = limited;
+        alignBasePoisToDynamicMatches();
+        rebuildCombinedPOIs();
       } catch (e) {
-        // Keep verified coordinates silently if Overpass is busy
+        // Silently keep verified coordinates if Overpass is temporarily rate-limited
       }
     }
 
-    function applySnappedCoords(snapped) {
-      let updated = false;
-      POIS.forEach(p => {
-        if (snapped[p.id]) {
-          p.coords = [...snapped[p.id]];
-          updated = true;
+    function alignBasePoisToDynamicMatches() {
+      // Snap the town's main School, Church, Hall & Eatery directly to the nearest real building found
+      const snapRules = [
+        { baseId: 'church', emoji: '⛪' },
+        { baseId: 'school', emoji: '🎓' },
+        { baseId: 'hall', emoji: '🏢' },
+        { baseId: 'eatery', emoji: '🍽️' }
+      ];
+      snapRules.forEach(rule => {
+        const basePoi = BASE_POIS.find(p => p.id === rule.baseId);
+        if (!basePoi) return;
+        let best = null;
+        let bestDist = 800;
+        dynamicOsmPOIs.forEach(dyn => {
+          if (dyn.emoji !== rule.emoji) return;
+          const d = calcMeters(basePoi.coords, dyn.coords);
+          if (d < bestDist) {
+            bestDist = d;
+            best = dyn;
+          }
+        });
+        if (best) {
+          basePoi.coords = [...best.coords];
+          basePoi.name = best.name;
         }
       });
-      if (updated && map) {
-        renderPOIMarkers();
-        selectPOI(state.selectedPoiId, false);
-      }
     }
 
     // =========================================================================
@@ -1513,6 +1746,16 @@
           ]
         };
         selectPOI('custom-pin', false);
+      });
+
+      // Automatically load real Churches, Schools, Kainan & Banks whenever the player pans to a new neighborhood
+      map.on('moveend', () => {
+        if (map.getZoom() < 14) return;
+        clearTimeout(osmFetchDebounce);
+        osmFetchDebounce = setTimeout(() => {
+          const c = map.getCenter();
+          fetchAllRealMapBuildingsAround([c.lng, c.lat]);
+        }, 700);
       });
 
       renderPOIMarkers();
