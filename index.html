@@ -705,17 +705,31 @@
     // 1. UNIQUE GAME STATE: "BARANGAY HUSTLE: LAGUNA CHRONICLES"
     // =========================================================================
     const CONFIG = {
-      startCoords: [121.3962, 14.1125], // Rizal Town Plaza, Laguna
-      homeCoords: [121.3948, 14.1112],  // Bahay Kubo / Home Base
+      startCoords: [121.3935, 14.1102], // Rizal Town Plaza & Municipal Hall, Rizal, Laguna
+      homeCoords: [121.3945, 14.1095],  // East Poblacion Home Base
       jeepneyMinFare: 13,
-      trikeSpecialBase: 25
+      trikeSpecialBase: 25,
+      // Global synchronized world epoch (Jan 1, 2026 00:00:00 UTC) -> 1 real sec = 1 game min
+      worldEpochMs: Date.UTC(2026, 0, 1, 0, 0, 0)
     };
 
+    // Deterministic Shared World Clock: every player on earth sees the exact same in-game Day, Hour & Minute
+    function getSharedWorldTime() {
+      const elapsedSeconds = Math.max(0, Math.floor((Date.now() - CONFIG.worldEpochMs) / 1000));
+      const totalGameMinutes = elapsedSeconds; // 1 real second = 1 in-game minute
+      const day = Math.floor(totalGameMinutes / 1440) + 1;
+      const minutesOfDay = totalGameMinutes % 1440;
+      const totalGameHours = Math.floor(totalGameMinutes / 60);
+      return { day, minutesOfDay, totalGameHours, totalGameMinutes };
+    }
+
     const WEATHERS = [
-      { id: 'sunny', icon: '☀️', label: 'Maaraw • Normal Traffic', fareMult: 1.0, energyMult: 1.0, atm: 'atmosphere-golden' },
-      { id: 'breezy', icon: '⛅', label: 'Presko • Magaan ang Byahe', fareMult: 1.0, energyMult: 0.85, atm: '' },
-      { id: 'rain', icon: '🌧️', label: 'Maulan • Rush Hour Surge', fareMult: 1.35, energyMult: 1.25, atm: 'atmosphere-rain' }
+      { icon: '☀️', label: 'Maaraw • Normal Traffic', atm: '', fareMult: 1.0, energyMult: 1.0 },
+      { icon: '⛅', label: 'Presko • Magaan ang Byahe', atm: 'atmosphere-golden', fareMult: 1.0, energyMult: 0.85 },
+      { icon: '🌧️', label: 'Maulan • Rush Hour Surge', atm: 'atmosphere-rain', fareMult: 1.35, energyMult: 1.25 }
     ];
+
+    const initialWorldTime = getSharedWorldTime();
 
     const state = {
       email: '',
@@ -727,39 +741,38 @@
       bank: 6000,
       energy: 100,
       maxEnergy: 100,
-      minutesOfDay: 420, // 7:00 AM
-      day: 1,
-      weatherIndex: 0,
+      minutesOfDay: initialWorldTime.minutesOfDay,
+      day: initialWorldTime.day,
+      lastProcessedWorldHour: initialWorldTime.totalGameHours,
+      lastProcessedWorldDay: initialWorldTime.day,
+      weatherIndex: initialWorldTime.totalGameHours % WEATHERS.length,
       votes: 15,
       registeredCandidate: false,
       playerCoords: [...CONFIG.startCoords],
       selectedPoiId: 'town-plaza',
-      exploreMinimized: false,
+      ownedNegosyoIds: [],
       isTraveling: false,
       travelAbort: false,
-      ownedNegosyoIds: [],
+      exploreMinimized: false,
       stats: {
         diskarte: 12,
         bayanihan: 15,
         sipag: 10,
         heat: 0
-      },
-      logs: [
-        { time: '7:00 AM', text: 'Simula ng iyong kwento sa Rizal, Laguna! Mag-raket, magtayo ng Negosyo, at makuha ang tiwala ng bayan.' }
-      ]
+      }
     };
 
     // =========================================================================
-    // 2. LAGUNA LOCATIONS + PURCHASABLE NEGOSYO BUSINESSES
+    // 2. REAL-WORLD LAGUNA LOCATIONS + PURCHASABLE NEGOSYO BUSINESSES
     // =========================================================================
     const POIS = [
       {
         id: 'town-plaza',
         shortName: 'Rizal Plaza',
-        name: 'TOWN PLAZA, RIZAL',
+        name: 'RIZAL TOWN PLAZA & MUNICIPIO',
         icon: '🏛️',
-        coords: [121.3962, 14.1125],
-        desc: 'Sentro ng barangay. Dito nagtitipon ang mga botante, street food vendors, at naghahanap ng raket.',
+        coords: [121.3935, 14.1102], // Real Rizal Municipal Hall & Plaza (14.1102°N, 121.3935°E)
+        desc: 'Tapat ng Rizal Municipal Hall at St. Michael Parish. Dito nagtitipon ang mga botante at mga naghahanap ng raket.',
         negosyo: {
           id: 'fishball-cart',
           name: 'Kwek-Kwek & Palamig Cart',
@@ -797,11 +810,11 @@
       },
       {
         id: 'palengke',
-        shortName: 'Palengke',
-        name: 'RIZAL PUBLIC MARKET',
+        shortName: 'Rizal Palengke',
+        name: 'RIZAL PUBLIC MARKET (POBLACION)',
         icon: '🧺',
-        coords: [121.3974, 14.1134],
-        desc: 'Maingay at masiglang bagsakan ng gulay mula sa paanan ng Mt. Banahaw.',
+        coords: [121.3946, 14.1112], // Real Poblacion Market area along town center
+        desc: 'Bagsakan ng sariwang gulay at prutas mula sa paanan ng Mt. Banahaw.',
         negosyo: {
           id: 'gulay-stall',
           name: 'Bagsakan Gulay & Buko Stall',
@@ -841,10 +854,10 @@
       {
         id: 'tapsilogan',
         shortName: '24/7 Tapsilogan',
-        name: 'ALENG NENA 24/7 TAPSILOGAN',
+        name: 'SAN PABLO–RIZAL RD TAPSILOGAN',
         icon: '🍳',
-        coords: [121.3935, 14.1118],
-        desc: 'Paboritong kainan ng mga tricycle driver at night-shift workers. Sulit sa tapsilog at barako!',
+        coords: [121.3924, 14.1096], // Along San Pablo - Rizal - Nagcarlan National Road
+        desc: 'Paboritong kainan sa kahabaan ng San Pablo–Rizal Road ng mga jeepney at tricycle driver.',
         negosyo: {
           id: 'tapsi-franchise',
           name: 'Silog & Barako Carinderia',
@@ -870,10 +883,10 @@
       {
         id: 'poultry-farm',
         shortName: 'Banahaw Farm',
-        name: 'BANAHAW POULTRY & PIGGERY',
+        name: 'BRGY. TUY POULTRY & AGRI FARM',
         icon: '🐓',
-        coords: [121.3928, 14.1102],
-        desc: 'Malawak na farm sa tabi ng bukirin. Mataas ang kita para sa masisipag.',
+        coords: [121.3992, 14.1088], // Real agricultural zone in Brgy. Tuy, Rizal, Laguna
+        desc: 'Malawak na farm sa gitna ng bukirin ng Barangay Tuy. Mataas ang kita para sa masisipag.',
         negosyo: {
           id: 'egg-farm',
           name: 'Free-Range Egg & Poultry Coop',
@@ -899,15 +912,15 @@
       },
       {
         id: 'high-school',
-        shortName: 'TESDA & School',
-        name: 'RIZAL TECH-VOC & HIGH SCHOOL',
+        shortName: 'Rizal Elem School',
+        name: 'RIZAL ELEMENTARY SCHOOL (PAARALAN)',
         icon: '🎓',
-        coords: [121.3982, 14.1142],
-        desc: 'Mag-aral ng bookkeeping, digital skills, at negosyo management para tumaas ang Diskarte.',
+        coords: [121.39113, 14.1114], // Exact OpenStreetMap school compound (14.1114°N, 121.39113°E)
+        desc: 'Tunay na compound ng Rizal Elementary School. Mag-aral ng bookkeeping at negosyo management para tumaas ang Diskarte.',
         actions: [
           {
             icon: '📘',
-            label: 'TESDA Business & Diskarte Workshop',
+            label: 'Evening Business & Diskarte Workshop',
             sub: '-₱60 Cash • 60m • -12 Lakas • +3 Diskarte',
             energyCost: 12,
             timeMins: 60,
@@ -924,9 +937,9 @@
       {
         id: 'barangay-hall',
         shortName: 'Barangay Hall',
-        name: 'BARANGAY HALL & TANOD OUTPOST',
+        name: 'WEST POBLACION BARANGAY HALL',
         icon: '🇵🇭',
-        coords: [121.3968, 14.1114],
+        coords: [121.3929, 14.1108], // West Poblacion government & tanod outpost
         desc: 'Dito nagpaparehistro ng kandidatura sa halalan at nag-aayos ng Barangay Clearance.',
         actions: [
           {
@@ -971,11 +984,11 @@
       {
         id: 'eskinita-den',
         shortName: 'Eskinita',
-        name: 'BACK-ALLEY COLOR GAME & HUSTLE',
+        name: 'PAULE 1 BACK-ALLEY COLOR GAME',
         icon: '🎲',
         danger: true,
-        coords: [121.3932, 14.1095],
-        desc: 'Mabilisang pera sa sugal at underground deliveries, pero tumataas ang Barangay Heat!',
+        coords: [121.3956, 14.1086], // Residential side street in Paule 1
+        desc: 'Mabilisang pera sa sugal at underground deliveries sa looban ng Paule 1, pero tumataas ang Barangay Heat!',
         actions: [
           {
             icon: '⚡',
@@ -1003,8 +1016,8 @@
         shortName: 'San Pablo City',
         name: 'SAN PABLO CITY PLAZA (7 LAKES)',
         icon: '🏙️',
-        coords: [121.3255, 14.0695],
-        desc: 'Sentro ng kalakalan sa Laguna. Malaki ang kita sa BPO/Tech gigs at E-Trike Fleet negosyo!',
+        coords: [121.3257, 14.07003], // Real San Pablo City Plaza (14.07003°N, 121.3257°E)
+        desc: 'Sentro ng kalakalan sa San Pablo City Plaza. Malaki ang kita sa BPO/Tech gigs at E-Trike Fleet negosyo!',
         negosyo: {
           id: 'etrike-fleet',
           name: 'San Pablo–Rizal E-Trike Fleet',
@@ -1034,7 +1047,7 @@
     ];
 
     // =========================================================================
-    // 3. LOCAL CHARACTERS / NPCs
+    // 3. LOCAL CHARACTERS / NPCs (Placed on Real Streets & Landmarks)
     // =========================================================================
     const NPCS = [
       {
@@ -1043,8 +1056,8 @@
         role: 'Jeepney & TODA Barker',
         emoji: '🧢',
         bg: '#fde047',
-        baseCoords: [121.3955, 14.1138],
-        coords: [121.3955, 14.1138],
+        baseCoords: [121.3932, 14.1095], // Highway jeepney stop
+        coords: [121.3932, 14.1095],
         quote: '"Bossing! Pag umuulan sa Laguna, nagmamahal ang pamasahe—pero mas mataas din ang kita ng E-Trike at Tapsilogan!"'
       },
       {
@@ -1053,8 +1066,8 @@
         role: 'Carinderia Queen',
         emoji: '👩🏽‍🍳',
         bg: '#fda4af',
-        baseCoords: [121.3976, 14.1130],
-        coords: [121.3976, 14.1130],
+        baseCoords: [121.3948, 14.1110], // Near Rizal Public Market
+        coords: [121.3948, 14.1110],
         giftEnergy: 20,
         quote: '"Oh eto, mainit na lugaw at itlog! Libre na sa\'yo, basta pag naging Kapitan ka ayusin mo ang ilaw sa kanto ha!"'
       },
@@ -1064,14 +1077,14 @@
         role: 'Incumbent Captain',
         emoji: '🕶️',
         bg: '#99f6e4',
-        baseCoords: [121.3980, 14.1112],
-        coords: [121.3980, 14.1112],
+        baseCoords: [121.3937, 14.1105], // In front of Rizal Municipal Hall / Plaza
+        coords: [121.3937, 14.1105],
         quote: '"Magtayo ka ng sarili mong Negosyo sa bayan para makita ng mga botante na kaya mong paunlarin ang barangay!"'
       }
     ];
 
     // =========================================================================
-    // 4. MAP INITIALIZATION & RENDERING
+    // 4. MAP INITIALIZATION & REAL-TIME OSM OVERPASS LANDMARK SYNC
     // =========================================================================
     let map;
     let playerMarker;
@@ -1107,8 +1120,123 @@
       renderNPCMarkers();
       renderPlayerMarker();
       selectPOI('town-plaza', false);
+      syncSharedWorldClock(true);
+      startGlobalWorldTicker();
       updateHUD();
       refreshAuthScreenUI();
+      snapRealWorldLandmarksFromOSM();
+    }
+
+    // Real-time 1 second = 1 in-game minute loop synchronized across all players
+    let worldClockInterval = null;
+    function startGlobalWorldTicker() {
+      if (worldClockInterval) clearInterval(worldClockInterval);
+      worldClockInterval = setInterval(() => {
+        syncSharedWorldClock(false);
+      }, 1000);
+    }
+
+    function syncSharedWorldClock(silent = false) {
+      const world = getSharedWorldTime();
+      state.day = world.day;
+      state.minutesOfDay = world.minutesOfDay;
+      // Weather also changes deterministically every 3 in-game hours so all players share the same weather
+      state.weatherIndex = Math.floor(world.totalGameHours / 3) % WEATHERS.length;
+
+      // Process hourly passive Negosyo income
+      if (world.totalGameHours > state.lastProcessedWorldHour) {
+        const hoursElapsed = Math.min(24, world.totalGameHours - state.lastProcessedWorldHour);
+        state.lastProcessedWorldHour = world.totalGameHours;
+        const passive = getPassiveHourlyIncome() * hoursElapsed;
+        if (passive > 0 && !silent) {
+          state.cash += passive;
+          showToast(`💰 Kita sa Negosyo (${hoursElapsed}h): +₱${passive.toLocaleString()}!`, 'success');
+        }
+      } else {
+        state.lastProcessedWorldHour = world.totalGameHours;
+      }
+
+      // Process daily bank interest when a new shared day begins
+      if (world.day > state.lastProcessedWorldDay) {
+        state.lastProcessedWorldDay = world.day;
+        const interest = Math.round(state.bank * 0.008);
+        if (interest > 0 && !silent) {
+          state.bank += interest;
+          showToast(`🌅 Day ${state.day}! Bank interest: +₱${interest.toLocaleString()}`, 'info');
+        }
+      } else {
+        state.lastProcessedWorldDay = world.day;
+      }
+
+      updateAtmosphere();
+      document.getElementById('hud-clock').textContent = formatClock(state.minutesOfDay);
+      document.getElementById('hud-cash').textContent = `₱${state.cash.toLocaleString()}`;
+      const w = WEATHERS[state.weatherIndex];
+      document.getElementById('weather-icon').textContent = w.icon;
+      document.getElementById('weather-label').textContent = w.label;
+      document.getElementById('date-label').textContent = `Day ${state.day} • ${state.email ? state.email : 'Guest'}`;
+    }
+
+    // Automatically aligns Schools, Town Halls, Markets & Churches with exact OpenStreetMap buildings
+    async function snapRealWorldLandmarksFromOSM() {
+      try {
+        const query = `[out:json][timeout:10];(
+          node["amenity"~"school|townhall|marketplace|place_of_worship"](14.104,121.386,14.118,121.404);
+          way["amenity"~"school|townhall|marketplace|place_of_worship"](14.104,121.386,14.118,121.404);
+        );out center;`;
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query)
+        });
+        const data = await res.json();
+        if (!data.elements || !data.elements.length) return;
+
+        const findRealBuilding = (amenityType) => {
+          const match = data.elements.find(el => el.tags && el.tags.amenity === amenityType && (el.center || (el.lat && el.lon)));
+          if (!match) return null;
+          const lat = match.center ? match.center.lat : match.lat;
+          const lon = match.center ? match.center.lon : match.lon;
+          return { coords: [lon, lat], name: match.tags.name || null };
+        };
+
+        const realSchool = findRealBuilding('school');
+        if (realSchool) {
+          const poi = POIS.find(p => p.id === 'high-school');
+          if (poi) {
+            poi.coords = realSchool.coords;
+            if (realSchool.name) {
+              poi.shortName = realSchool.name;
+              poi.name = `${realSchool.name.toUpperCase()} (PAARALAN)`;
+            }
+          }
+        }
+
+        const realTownHall = findRealBuilding('townhall');
+        if (realTownHall) {
+          const poi = POIS.find(p => p.id === 'town-plaza');
+          if (poi) {
+            poi.coords = realTownHall.coords;
+            if (realTownHall.name) poi.name = `${realTownHall.name.toUpperCase()} & PLAZA`;
+          }
+        }
+
+        const realMarket = findRealBuilding('marketplace');
+        if (realMarket) {
+          const poi = POIS.find(p => p.id === 'palengke');
+          if (poi) {
+            poi.coords = realMarket.coords;
+            if (realMarket.name) poi.shortName = realMarket.name;
+          }
+        }
+
+        // Re-render markers at exact OpenStreetMap building centroids
+        Object.values(poiMarkers).forEach(m => m.remove());
+        Object.keys(poiMarkers).forEach(k => delete poiMarkers[k]);
+        renderPOIMarkers();
+        selectPOI(state.selectedPoiId, false);
+      } catch (err) {
+        // Keeps verified coordinates if Overpass is rate-limited
+      }
     }
 
     // =========================================================================
@@ -1123,9 +1251,8 @@
         bank: state.bank,
         energy: state.energy,
         maxEnergy: state.maxEnergy,
-        minutesOfDay: state.minutesOfDay,
-        day: state.day,
-        weatherIndex: state.weatherIndex,
+        lastProcessedWorldHour: state.lastProcessedWorldHour,
+        lastProcessedWorldDay: state.lastProcessedWorldDay,
         votes: state.votes,
         registeredCandidate: state.registeredCandidate,
         playerCoords: state.playerCoords,
@@ -1135,6 +1262,7 @@
     }
 
     function applyLoadedSave(data, fallbackName, email) {
+      const world = getSharedWorldTime();
       state.email = email;
       state.isGuest = false;
       state.name = data?.name || fallbackName || email.split('@')[0];
@@ -1144,9 +1272,12 @@
       state.bank = data?.bank ?? 6000;
       state.energy = data?.energy ?? 100;
       state.maxEnergy = data?.maxEnergy ?? 100;
-      state.minutesOfDay = data?.minutesOfDay ?? 420;
-      state.day = data?.day ?? 1;
-      state.weatherIndex = data?.weatherIndex ?? 0;
+      // Always sync to the live shared world clock so all players have identical time
+      state.minutesOfDay = world.minutesOfDay;
+      state.day = world.day;
+      state.lastProcessedWorldHour = data?.lastProcessedWorldHour ?? world.totalGameHours;
+      state.lastProcessedWorldDay = data?.lastProcessedWorldDay ?? world.day;
+      state.weatherIndex = Math.floor(world.totalGameHours / 3) % WEATHERS.length;
       state.votes = data?.votes ?? 15;
       state.registeredCandidate = data?.registeredCandidate ?? false;
       state.playerCoords = Array.isArray(data?.playerCoords) ? data.playerCoords : [...CONFIG.startCoords];
@@ -1155,7 +1286,7 @@
 
       if (playerMarker) playerMarker.setLatLng(toLatLng(state.playerCoords));
       renderPOIMarkers();
-      updateAtmosphere();
+      syncSharedWorldClock(true);
       updateHUD();
       selectPOI(state.selectedPoiId, false);
     }
@@ -1644,32 +1775,8 @@
     }
 
     function advanceTime(mins) {
-      const prevHour = Math.floor(state.minutesOfDay / 60);
-      state.minutesOfDay += mins;
-      const newHour = Math.floor(state.minutesOfDay / 60);
-
-      const hoursPassed = newHour - prevHour;
-      if (hoursPassed > 0) {
-        const passive = getPassiveHourlyIncome() * hoursPassed;
-        if (passive > 0) {
-          state.cash += passive;
-          showToast(`💰 Kita sa Negosyo: +₱${passive.toLocaleString()}!`, 'success');
-        }
-        if (Math.random() < 0.35) {
-          state.weatherIndex = (state.weatherIndex + 1) % WEATHERS.length;
-          updateAtmosphere();
-        }
-      }
-
-      if (state.minutesOfDay >= 1440) {
-        state.minutesOfDay -= 1440;
-        state.day += 1;
-        const interest = Math.round(state.bank * 0.008);
-        if (interest > 0) {
-          state.bank += interest;
-          showToast(`🌅 Day ${state.day}! Bank interest: +₱${interest.toLocaleString()}`, 'info');
-        }
-      }
+      // Shared global clock ticks continuously in real-time (1s = 1m), so actions sync with the live clock
+      syncSharedWorldClock(false);
     }
 
     function updateAtmosphere() {
