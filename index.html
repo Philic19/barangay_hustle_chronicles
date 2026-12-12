@@ -1694,22 +1694,30 @@
                 if (state.cash < 130) { showToast('Kulang ang ₱130 para sa vitamins.', 'error'); return false; }
                 state.cash -= 130;
                 state.energy = Math.min(state.maxEnergy, state.energy + 65);
-                showToast(`💪 Gumaling ang pakiramdam mo sa ${realName}! +65 Lakas`, 'success');
+                showToast(`💊 Gumaling ang pakiramdam mo sa ${realName}! (+65 Lakas)`, 'success');
               }
             }
           ]
         };
       }
 
-      // 6. BANK / ATM (BDO, BPI, PNB, RCBC, Landbank)
-      if (amenity === 'bank' || /bdo|bpi|pnb|rcbc|landbank|metrobank|chinabank|bank/i.test(realName)) {
+      // 6. BANK / ATM / PAWNSHOP / LENDING (BDO, BPI, UCPB, PSBank, EastWest, Villarica, Cebuana, ATM)
+      if (
+        amenity === 'bank' ||
+        amenity === 'atm' ||
+        amenity === 'bureau_de_change' ||
+        shop === 'pawnbroker' ||
+        shop === 'money_lender' ||
+        /bdo|bpi|pnb|rcbc|landbank|metrobank|chinabank|ucpb|psbank|eastwest|security bank|unionbank|aub|pcbs|bank|atm|pawnshop|villarica|cebuana|mlhuillier|palawan|lending/i.test(realName)
+      ) {
+        const displayLabel = /bank|atm/i.test(realName) ? realName : `Bank • ${realName}`;
         return {
           id,
           category: 'Bank',
-          name: realName,
+          name: displayLabel,
           emoji: '🏦',
           coords,
-          desc: `Tunay na bangko sa mapa (${realName}). Dito pwedeng mag-deposit at mag-withdraw ng ipon.`,
+          desc: `Tunay na Bangko / ATM / Remittance sa mapa (${realName}). Dito pwedeng mag-deposit at mag-withdraw ng ipon.`,
           actions: [
             {
               label: '💳 Buksan ang Bank Account & Vault',
@@ -1759,7 +1767,7 @@
     // Fetches ALL real named Schools, Colleges, Churches, City Halls, Restaurants/Cafes, Banks & Hospitals anywhere in Luzon!
     async function fetchAllRealMapBuildingsAround(centerLngLat) {
       const [lng, lat] = centerLngLat;
-      const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
+      const cacheKey = `${lat.toFixed(2)},${lng.toFixed(2)}`;
       if (osmAreaCache[cacheKey]) {
         dynamicOsmPOIs = osmAreaCache[cacheKey];
         alignBasePoisToDynamicMatches();
@@ -1767,46 +1775,55 @@
         return;
       }
 
-      const radius = 1500;
-      const query = `[out:json][timeout:15];(
-        node["name"]["amenity"~"place_of_worship|school|college|university|kindergarten|restaurant|fast_food|cafe|food_court|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
-        way["name"]["amenity"~"place_of_worship|school|college|university|kindergarten|restaurant|fast_food|cafe|food_court|bank|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+      const radius = 2200;
+      const query = `[out:json][timeout:18];(
+        node["name"]["amenity"~"place_of_worship|school|college|university|kindergarten|restaurant|fast_food|cafe|food_court|bank|atm|bureau_de_change|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
+        way["name"]["amenity"~"place_of_worship|school|college|university|kindergarten|restaurant|fast_food|cafe|food_court|bank|atm|bureau_de_change|hospital|clinic|pharmacy|townhall|marketplace"](around:${radius},${lat},${lng});
         node["name"]["office"="government"](around:${radius},${lat},${lng});
         way["name"]["office"="government"](around:${radius},${lat},${lng});
-        node["name"]["shop"~"supermarket|mall|convenience"](around:${radius},${lat},${lng});
-        way["name"]["shop"~"supermarket|mall|convenience"](around:${radius},${lat},${lng});
-      );out center 180;`;
+        node["name"]["shop"~"supermarket|mall|convenience|pawnbroker|money_lender"](around:${radius},${lat},${lng});
+        way["name"]["shop"~"supermarket|mall|convenience|pawnbroker|money_lender"](around:${radius},${lat},${lng});
+      );out center 220;`;
 
-      try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: query
-        });
-        const data = await res.json();
-        if (!data.elements) return;
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
 
-        const parsed = [];
-        for (const el of data.elements) {
-          const cLat = el.lat ?? el.center?.lat;
-          const cLon = el.lon ?? el.center?.lon;
-          if (typeof cLat !== 'number' || typeof cLon !== 'number') continue;
-          const poiObj = createDynamicPoiFromOsmElement(el, cLon, cLat);
-          if (poiObj) parsed.push(poiObj);
+      for (const endpoint of endpoints) {
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            body: query
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (!data.elements) continue;
+
+          const parsed = [];
+          for (const el of data.elements) {
+            const cLat = el.lat ?? el.center?.lat;
+            const cLon = el.lon ?? el.center?.lon;
+            if (typeof cLat !== 'number' || typeof cLon !== 'number') continue;
+            const poiObj = createDynamicPoiFromOsmElement(el, cLon, cLat);
+            if (poiObj) parsed.push(poiObj);
+          }
+
+          // Prioritize Banks, City Halls, Churches & Schools/Colleges first, then eateries, hospitals & shops
+          parsed.sort((a, b) => {
+            const prio = (p) => (p.category === 'Bank' || p.category === 'City Hall' || p.category === 'Church' || p.category === 'School') ? 0 : (p.category === 'Kainan') ? 1 : 2;
+            return prio(a) - prio(b);
+          });
+
+          const allFound = parsed.slice(0, 150);
+          osmAreaCache[cacheKey] = allFound;
+          dynamicOsmPOIs = allFound;
+          alignBasePoisToDynamicMatches();
+          rebuildCombinedPOIs();
+          break;
+        } catch (e) {
+          // Try next Overpass mirror
         }
-
-        // Prioritize City Halls, Churches & Schools/Colleges first, then eateries, banks, hospitals & shops
-        parsed.sort((a, b) => {
-          const prio = (p) => (p.category === 'City Hall' || p.category === 'Church' || p.category === 'School') ? 0 : (p.category === 'Kainan') ? 1 : 2;
-          return prio(a) - prio(b);
-        });
-
-        const allFound = parsed.slice(0, 120);
-        osmAreaCache[cacheKey] = allFound;
-        dynamicOsmPOIs = allFound;
-        alignBasePoisToDynamicMatches();
-        rebuildCombinedPOIs();
-      } catch (e) {
-        // Silently keep verified coordinates if Overpass is temporarily rate-limited
       }
     }
 
@@ -1908,12 +1925,12 @@
 
       // Automatically load real Churches, Schools, Kainan & Banks whenever the player pans to a new neighborhood
       map.on('moveend', () => {
-        if (map.getZoom() < 14) return;
+        if (map.getZoom() < 12) return;
         clearTimeout(osmFetchDebounce);
         osmFetchDebounce = setTimeout(() => {
           const c = map.getCenter();
           fetchAllRealMapBuildingsAround([c.lng, c.lat]);
-        }, 700);
+        }, 250);
       });
 
       renderPOIMarkers();
@@ -1928,6 +1945,34 @@
     function renderPOIMarkers() {
       poiMarkers.forEach(m => map.removeLayer(m));
       poiMarkers = [];
+
+      // Always render every Luzon city/town hub so panning to ANY town (e.g., Rizal, San Pablo, Baguio, Manila, Naga) shows clickable town markers!
+      LUZON_HOMETOWNS.forEach(hub => {
+        if (hub.id === state.hometownId) return;
+        const hubPoi = {
+          id: `hub-${hub.id}`,
+          category: 'Town Hub',
+          name: `Town Plaza, ${hub.name.split(',')[0]}`,
+          emoji: '🏛️',
+          coords: [...hub.plaza],
+          desc: `${hub.name} (${hub.region}). ${hub.desc}`,
+          actions: [
+            {
+              label: `🏡 Lumipat / Mag-Check-in sa ${hub.name.split(',')[0]}`,
+              sub: 'Gawing active town ang bayang ito',
+              energyCost: 0,
+              timeMins: 15,
+              run: () => {
+                applyHometownToWorld(hub.id, false);
+                showToast(`📍 Lumipat ka na sa ${hub.name}!`, 'success');
+              }
+            }
+          ]
+        };
+        if (!POIS.some(p => p.id === hubPoi.id)) {
+          POIS.push(hubPoi);
+        }
+      });
 
       POIS.forEach(poi => {
         const isOwned = poi.negosyo && state.ownedNegosyoIds.includes(poi.negosyo.id);
