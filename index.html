@@ -2157,6 +2157,147 @@
       }
     }
 
+    function renderNPCMarkers() {
+      if (!map || typeof maplibregl === 'undefined') return;
+      npcMarkers.forEach(m => m.remove());
+      npcMarkers = [];
+
+      NPCS.forEach(npc => {
+        const el = document.createElement('div');
+        el.className = 'npc-komiks';
+        el.innerHTML = `
+          <div class="npc-badge" style="background:${npc.bg};">${npc.emoji}</div>
+          <div class="npc-tag">${npc.name}</div>
+        `;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          interactWithNPC(npc);
+        });
+        const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+          .setLngLat(npc.coords)
+          .addTo(map);
+        npcMarkers.push(marker);
+      });
+    }
+
+    function renderPlayerMarker() {
+      if (!map || typeof maplibregl === 'undefined') return;
+      if (playerMarker) {
+        playerMarker.remove();
+        playerMarker = null;
+      }
+
+      const el = document.createElement('div');
+      el.className = 'player-avatar-wrap';
+      el.innerHTML = `
+        <div class="player-halo"></div>
+        <div class="player-box">🧑🏽‍🌾</div>
+        <div class="player-banner">${escapeHtml(state.name || 'IKAW')}</div>
+      `;
+
+      playerMarker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat(state.playerCoords)
+        .addTo(map);
+    }
+
+    function selectPOI(poiId, flyToTarget = false) {
+      state.selectedPoiId = poiId;
+      const poi = (poiId === 'custom-pin' && state.customDestinationPoi)
+        ? state.customDestinationPoi
+        : (POIS.find(p => p.id === poiId) || POIS[0]);
+
+      if (!poi) return;
+      updateSelectedBuildingHighlight();
+
+      if (flyToTarget && map && Array.isArray(poi.coords)) {
+        map.flyTo({ center: poi.coords, zoom: 17, pitch: 45, duration: 600 });
+      }
+
+      const dist = calcMeters(state.playerCoords, poi.coords);
+      const isHere = dist <= 65;
+
+      document.getElementById('explore-title').textContent = `${poi.emoji || '📍'} ${poi.name}`;
+      document.getElementById('explore-distance').textContent = isHere ? 'Nandito ka' : `${dist.toLocaleString()} m`;
+      document.getElementById('explore-desc').textContent = poi.desc || '';
+
+      // Negosyo banner
+      const negBanner = document.getElementById('explore-negosyo-banner');
+      if (poi.negosyo) {
+        negBanner.classList.remove('hidden');
+        const owned = state.ownedNegosyoIds.includes(poi.negosyo.id);
+        document.getElementById('negosyo-name').textContent = poi.negosyo.name;
+        document.getElementById('negosyo-yield').textContent = owned
+          ? `✅ Pag-aari mo (+₱${poi.negosyo.hourlyIncome}/hr)`
+          : `Earns +₱${poi.negosyo.hourlyIncome}/hr passive income`;
+        const buyBtn = document.getElementById('negosyo-buy-btn');
+        if (owned) {
+          buyBtn.textContent = 'Owned ✓';
+          buyBtn.disabled = true;
+          buyBtn.className = 'bg-zinc-900 text-amber-300 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0';
+        } else {
+          buyBtn.textContent = `Buy ₱${poi.negosyo.cost.toLocaleString()}`;
+          buyBtn.disabled = false;
+          buyBtn.className = 'komiks-btn bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg shrink-0 cursor-pointer';
+          buyBtn.onclick = () => buyNegosyo(poi);
+        }
+      } else {
+        negBanner.classList.add('hidden');
+      }
+
+      const actionsContainer = document.getElementById('explore-actions-container');
+      actionsContainer.innerHTML = '';
+
+      if (!isHere) {
+        const w = WEATHERS[state.weatherIndex] || WEATHERS[0];
+        const km = Math.max(0.1, dist / 1000);
+        const seaCross = isSeaCrossingRoute(state.playerCoords, poi.coords);
+
+        if (seaCross) {
+          const ferryFare = Math.max(180, Math.round(km * 6));
+          const planeFare = Math.max(850, Math.round(km * 18));
+          const options = [
+            { label: `⛴️ Sumakay ng Barko / RoRo`, sub: `₱${ferryFare.toLocaleString()} • -6 Lakas`, mode: 'ferry', energy: 6, fare: ferryFare },
+            { label: `✈️ Mag-Eroplano (Fast Flight)`, sub: `₱${planeFare.toLocaleString()} • -2 Lakas`, mode: 'plane', energy: 2, fare: planeFare }
+          ];
+          options.forEach(opt => {
+            const btn = document.createElement('button');
+            btn.className = 'komiks-btn w-full bg-sky-200 hover:bg-sky-300 text-zinc-900 text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer';
+            btn.innerHTML = `<span class="font-extrabold text-xs">${opt.label}</span><span class="text-[10.5px] font-bold text-zinc-700">${opt.sub}</span>`;
+            btn.onclick = () => startTravelTo(poi, opt.mode, opt.energy, opt.fare);
+            actionsContainer.appendChild(btn);
+          });
+        } else {
+          const walkEnergy = hasGear('bike') ? Math.max(2, Math.round(km * 6)) : Math.max(4, Math.round(km * 12 * w.walkMult));
+          const ebikeOwned = hasGear('ebike');
+          const trikeFare = ebikeOwned ? 0 : Math.max(15, Math.round(km * 18 * w.fareMult));
+          const jeepFare = Math.max(13, Math.round(km * 10 * w.fareMult));
+
+          const walkBtn = document.createElement('button');
+          walkBtn.className = 'komiks-btn w-full bg-amber-100 hover:bg-amber-200 text-zinc-900 text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer';
+          walkBtn.innerHTML = `<span class="font-extrabold text-xs">${hasGear('bike') ? '🚲 Mag-Bisikleta' : '🚶🏽 Maglakad'} Papunta</span><span class="text-[10.5px] font-bold text-zinc-700">Free • -${walkEnergy} Lakas</span>`;
+          walkBtn.onclick = () => startTravelTo(poi, 'walk', walkEnergy, 0);
+          actionsContainer.appendChild(walkBtn);
+
+          const rideBtn = document.createElement('button');
+          rideBtn.className = 'komiks-btn w-full bg-amber-300 hover:bg-amber-400 text-zinc-900 text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 cursor-pointer';
+          rideBtn.innerHTML = `<span class="font-extrabold text-xs">${ebikeOwned ? '🛵 Mag-E-Bike' : (dist > 1500 ? '🚐 Sumakay ng Jeepney' : '🛺 Sumakay ng Tricycle')}</span><span class="text-[10.5px] font-bold text-zinc-800">${ebikeOwned ? 'FREE (Owned)' : `₱${(dist > 1500 ? jeepFare : trikeFare).toLocaleString()}`} • -2 Lakas</span>`;
+          rideBtn.onclick = () => startTravelTo(poi, ebikeOwned ? 'ebike' : (dist > 1500 ? 'jeep' : 'trike'), 2, ebikeOwned ? 0 : (dist > 1500 ? jeepFare : trikeFare));
+          actionsContainer.appendChild(rideBtn);
+        }
+      } else {
+        (poi.actions || []).forEach(act => {
+          const btn = document.createElement('button');
+          btn.className = 'komiks-btn w-full bg-amber-300 hover:bg-amber-400 text-zinc-900 text-left px-3 py-2 rounded-xl flex flex-col cursor-pointer';
+          btn.innerHTML = `
+            <span class="font-extrabold text-xs text-zinc-900">${act.label}</span>
+            <span class="text-[10.5px] font-bold text-zinc-700 mt-0.5">${act.sub}</span>
+          `;
+          btn.onclick = () => executeAction(act);
+          actionsContainer.appendChild(btn);
+        });
+      }
+    }
+
     // Detects if coordinates cross major Philippine seas / straits (Mindoro, Visayas, Mindanao, Palawan, Batanes, Island provinces)
     function isSeaCrossingRoute(a, b) {
       const getLandmass = ([lng, lat]) => {
